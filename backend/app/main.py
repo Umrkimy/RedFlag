@@ -1,9 +1,8 @@
 from fastapi import FastAPI
 
-from app.api.routes import chat, health, sessions
+from app.api.routes import health, sessions
 
 app = FastAPI()
 
 app.include_router(health.router)
-app.include_router(chat.router)
 app.include_router(sessions.router)
