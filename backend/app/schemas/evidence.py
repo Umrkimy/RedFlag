@@ -2,14 +2,24 @@ from typing import Literal
 
 from pydantic import BaseModel, model_validator
 
+Kind = Literal["chat", "sms", "post", "receipt", "document", "web"]
+Location = Literal["aina_phone", "aina_laptop", "desk"]
+
 
 class Evidence(BaseModel):
     id: str
     title: str
-    kind: Literal["chat", "sms", "post", "receipt", "document", "web"]
-    location: Literal["aina_phone", "aina_laptop", "desk"]
+    kind: Kind
+    location: Location
     content: str
     purpose: str
+
+
+class EvidenceOut(BaseModel):
+    id: str
+    title: str
+    kind: Kind
+    content: str
 
 
 class EvidenceCatalogue(BaseModel):
