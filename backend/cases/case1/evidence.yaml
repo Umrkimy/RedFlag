@@ -1,0 +1,100 @@
+items:
+  - id: ev_job_ad
+    title: Instagram job advertisement
+    kind: post
+    location: aina_phone
+    content: |
+      PART-TIME JOB FOR STUDENTS! Earn RM300-RM800 per day from home.
+      Just like and review products. No experience needed.
+      Nexora Media Sdn Bhd. Limited slots! DM now or WhatsApp +60 11-2345 6789.
+    purpose: Starting point of the case. Shows unrealistic pay, urgency and no company details.
+
+  - id: ev_danial_story
+    title: Danial's Instagram story
+    kind: post
+    location: aina_phone
+    content: |
+      Danial (@danial_99) shared the job ad to his story:
+      "Legit one guys, register using my link: nexora-job.link/ref=danial99"
+    purpose: Shows how the ad reached Aina through a trusted friend. The referral link hints at Danial's bonus.
+
+  - id: ev_referral_message
+    title: Telegram group referral leaderboard
+    kind: chat
+    location: aina_phone
+    content: |
+      [Nexora Official Group] Admin Sarah:
+      Referral bonus paid this week! RM50 for every friend who registers.
+      danial99 - 1 referral - RM50 paid
+      jess_k - 3 referrals - RM150 paid
+    purpose: Exposes Danial's lie that he got nothing for sharing the post.
+
+  - id: ev_recruiter_chat_screenshot
+    title: WhatsApp chat with the recruiter
+    kind: chat
+    location: aina_phone
+    content: |
+      Recruiter (Sarah HR): Congratulations, you are selected!
+      Recruiter: Please pay RM800 registration and training fee today. Slots are almost full.
+      Recruiter: Don't tell your family or friends first. Wait until you earn, then surprise them.
+      Aina: Ok I will transfer now.
+      (Last message from the recruiter was 5 days ago.)
+    purpose: Shows an upfront fee, pressure, secrecy and the recruiter going silent. Unlocks Aina's secret about keeping quiet.
+
+  - id: ev_bank_transfer_receipt
+    title: Online banking transfer receipt
+    kind: receipt
+    location: aina_phone
+    content: |
+      Transfer successful.
+      Amount: RM800.00
+      To: AHMAD FAIZAL BIN RAZAK (personal account)
+      Reference: training fee
+    purpose: Proves Aina paid the fee into a personal account, not a company account. Exposes her lie that she never paid.
+
+  - id: ev_bank_security_sms
+    title: SMS from Bank Seri
+    kind: sms
+    location: aina_phone
+    content: |
+      Bank Seri: You have transferred RM800.00. If this was not you, call the number on the back of your card.
+      Bank Seri will never ask for your password or TAC.
+    purpose: Legitimate message mixed in. Teaches the player to tell real bank messages apart from scam ones.
+
+  - id: ev_offer_letter
+    title: Printed offer letter
+    kind: document
+    location: desk
+    content: |
+      OFFER LETTER - Nexora Media Sdn Bhd
+      Position: Online Product Reviewer. Salary: RM6,000 per month.
+      No office address. Signed by "HR Department". Contact only through WhatsApp.
+    purpose: Shows a too-good-to-be-true salary and a missing address and named signatory.
+
+  - id: ev_ssm_search
+    title: SSM company search result
+    kind: web
+    location: aina_laptop
+    content: |
+      Search: "Nexora Media Sdn Bhd"
+      Result: No company found with this name.
+    purpose: Linked with the job ad or offer letter to prove the company is not registered.
+
+  - id: ev_payout_history
+    title: Telegram group withdrawal records
+    kind: chat
+    location: aina_phone
+    content: |
+      [Nexora Official Group] Pinned by Admin Sarah:
+      Member withdrawals this month:
+      mira_m - RM50, RM40, RM60 (total RM150)
+    purpose: Exposes Mira's lie that she earned more than RM3,000.
+
+  - id: ev_vip_upgrade_receipt
+    title: Receipt posted by Mira in the group
+    kind: receipt
+    location: aina_phone
+    content: |
+      mira_m posted a photo (deleted 1 minute later, still visible in Aina's saved media):
+      Transfer successful. Amount: RM2,000.00. Reference: VIP upgrade.
+    purpose: Unlocks Mira's secret about the RM2,000 VIP upgrade. Teaches the pay-to-upgrade task scam tactic.
