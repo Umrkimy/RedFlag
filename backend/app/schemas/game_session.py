@@ -3,6 +3,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.evidence import Location
+
 
 class SessionCreate(BaseModel):
     case_id: str = Field(pattern=r"^[a-zA-Z0-9_-]+$")
@@ -15,3 +17,7 @@ class SessionOut(BaseModel):
     case_id: str
     variant: str
     started_at: datetime
+
+
+class ExploreRequest(BaseModel):
+    location: Location
