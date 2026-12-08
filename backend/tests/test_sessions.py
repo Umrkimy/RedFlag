@@ -1,22 +1,19 @@
 import uuid
 
-import pytest
 from fastapi.testclient import TestClient
 
 from app.core.db import SessionLocal
 from app.main import app
 from app.models import GameSession
-
-client = TestClient(app)
-
-
-@pytest.fixture(autouse=True)
-def db(migrated_db):
-    pass
+from tests.conftest import make_player
 
 
-def test_create_session():
-    response = client.post("/sessions", json={"case_id": "case1"})
+def new_session_id(client):
+    return client.post("/sessions", json={"case_id": "case1"}).json()["id"]
+
+
+def test_create_session(player):
+    response = player.post("/sessions", json={"case_id": "case1"})
 
     assert response.status_code == 201
     body = response.json()
@@ -29,26 +26,48 @@ def test_create_session():
     assert saved.started_at is not None
 
 
-def test_create_session_unknown_case():
-    response = client.post("/sessions", json={"case_id": "case99"})
+def test_create_session_requires_login(migrated_db):
+    response = TestClient(app).post("/sessions", json={"case_id": "case1"})
+
+    assert response.status_code == 401
+
+
+def test_create_session_requires_consent(migrated_db):
+    client = make_player(consent=False)
+
+    response = client.post("/sessions", json={"case_id": "case1"})
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Consent required"
+
+
+def test_create_session_unknown_case(player):
+    response = player.post("/sessions", json={"case_id": "case99"})
 
     assert response.status_code == 404
 
 
-def test_create_session_rejects_path():
-    response = client.post("/sessions", json={"case_id": "../secrets"})
+def test_create_session_rejects_path(player):
+    response = player.post("/sessions", json={"case_id": "../secrets"})
 
     assert response.status_code == 422
 
 
-def new_session_id():
-    return client.post("/sessions", json={"case_id": "case1"}).json()["id"]
+def test_other_player_cannot_open_session(player):
+    session_id = new_session_id(player)
+    other = make_player()
+
+    explore = other.post(f"/sessions/{session_id}/explore", json={"location": "desk"})
+    evidence = other.get(f"/sessions/{session_id}/evidence")
+
+    assert explore.status_code == 404
+    assert evidence.status_code == 404
 
 
-def test_explore_returns_location_evidence():
-    session_id = new_session_id()
+def test_explore_returns_location_evidence(player):
+    session_id = new_session_id(player)
 
-    response = client.post(
+    response = player.post(
         f"/sessions/{session_id}/explore", json={"location": "aina_laptop"}
     )
 
@@ -57,38 +76,38 @@ def test_explore_returns_location_evidence():
     assert "purpose" not in response.json()[0]
 
 
-def test_explore_twice_collects_once():
-    session_id = new_session_id()
+def test_explore_twice_collects_once(player):
+    session_id = new_session_id(player)
     url = f"/sessions/{session_id}/explore"
 
-    client.post(url, json={"location": "desk"})
-    second = client.post(url, json={"location": "desk"})
-    collected = client.get(f"/sessions/{session_id}/evidence").json()
+    player.post(url, json={"location": "desk"})
+    second = player.post(url, json={"location": "desk"})
+    collected = player.get(f"/sessions/{session_id}/evidence").json()
 
     assert second.status_code == 200
     assert [e["id"] for e in collected] == ["ev_offer_letter"]
 
 
-def test_evidence_empty_before_explore():
-    session_id = new_session_id()
+def test_evidence_empty_before_explore(player):
+    session_id = new_session_id(player)
 
-    response = client.get(f"/sessions/{session_id}/evidence")
+    response = player.get(f"/sessions/{session_id}/evidence")
 
     assert response.json() == []
 
 
-def test_explore_unknown_session():
-    response = client.post(
+def test_explore_unknown_session(player):
+    response = player.post(
         f"/sessions/{uuid.uuid4()}/explore", json={"location": "desk"}
     )
 
     assert response.status_code == 404
 
 
-def test_explore_invalid_location():
-    session_id = new_session_id()
+def test_explore_invalid_location(player):
+    session_id = new_session_id(player)
 
-    response = client.post(
+    response = player.post(
         f"/sessions/{session_id}/explore", json={"location": "scammer_phone"}
     )
 

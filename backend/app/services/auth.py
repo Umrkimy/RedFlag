@@ -93,3 +93,9 @@ def revoke_token(db: Session, token: str) -> None:
     if row is not None:
         db.delete(row)
         db.commit()
+
+
+def give_consent(db: Session, user: User) -> None:
+    if user.consent_at is None:
+        user.consent_at = now()
+        db.commit()

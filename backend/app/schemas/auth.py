@@ -11,3 +11,4 @@ class UserOut(BaseModel):
 
     username: str
     role: str
+    consented: bool

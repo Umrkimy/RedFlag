@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path
 
-from app.api.deps import DbSession
+from app.api.deps import CurrentUser, DbSession
 from app.models import GameSession
 from app.schemas.chat import (
     SAFE_ID,
@@ -22,9 +22,9 @@ router = APIRouter()
 DEFAULT_VARIANT = "A"
 
 
-def get_game(session_id: uuid.UUID, db: DbSession) -> GameSession:
+def get_game(session_id: uuid.UUID, user: CurrentUser, db: DbSession) -> GameSession:
     found = db.get(GameSession, session_id)
-    if found is None:
+    if found is None or found.player_id != user.id:
         raise HTTPException(status_code=404, detail="Session not found")
     return found
 
@@ -33,13 +33,17 @@ CurrentGame = Annotated[GameSession, Depends(get_game)]
 
 
 @router.post("/sessions", response_model=SessionOut, status_code=201)
-def create_session(req: SessionCreate, db: DbSession):
+def create_session(req: SessionCreate, user: CurrentUser, db: DbSession):
+    if not user.consented:
+        raise HTTPException(status_code=403, detail="Consent required")
     try:
         load_evidence(req.case_id)
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="Case not found") from None
 
-    session = GameSession(case_id=req.case_id, variant=DEFAULT_VARIANT)
+    session = GameSession(
+        player_id=user.id, case_id=req.case_id, variant=DEFAULT_VARIANT
+    )
     db.add(session)
     db.commit()
     db.refresh(session)

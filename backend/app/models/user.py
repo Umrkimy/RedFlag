@@ -15,6 +15,11 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(10), default="player")
     failed_attempts: Mapped[int] = mapped_column(default=0)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+    @property
+    def consented(self) -> bool:
+        return self.consent_at is not None
