@@ -1,11 +1,18 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Path
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.models import GameSession
+from app.schemas.chat import (
+    SAFE_ID,
+    ChatMessage,
+    ChatRequest,
+    ChatResponse,
+    PresentRequest,
+)
 from app.schemas.evidence import EvidenceOut
 from app.schemas.game_session import ExploreRequest, SessionCreate, SessionOut
 from app.services import game
@@ -50,3 +57,34 @@ def explore(req: ExploreRequest, current: CurrentGame, db: DbSession):
 @router.get("/sessions/{session_id}/evidence", response_model=list[EvidenceOut])
 def list_evidence(current: CurrentGame, db: DbSession):
     return game.collected_evidence(db, current)
+
+
+@router.post("/sessions/{session_id}/chat", response_model=ChatResponse)
+def chat(req: ChatRequest, current: CurrentGame, db: DbSession):
+    try:
+        reply = game.talk(db, current, req.character_id, req.message)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Character not found") from None
+    return ChatResponse(reply=reply)
+
+
+@router.post("/sessions/{session_id}/present", response_model=ChatResponse)
+def present(req: PresentRequest, current: CurrentGame, db: DbSession):
+    try:
+        reply = game.present(db, current, req.character_id, req.evidence_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Character not found") from None
+    except game.EvidenceNotCollectedError:
+        raise HTTPException(status_code=403, detail="Evidence not collected") from None
+    return ChatResponse(reply=reply)
+
+
+@router.get(
+    "/sessions/{session_id}/chat/{character_id}", response_model=list[ChatMessage]
+)
+def chat_history(
+    character_id: Annotated[str, Path(pattern=SAFE_ID)],
+    current: CurrentGame,
+    db: DbSession,
+):
+    return game.history(db, current.id, character_id)

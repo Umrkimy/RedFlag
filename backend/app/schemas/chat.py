@@ -1,19 +1,25 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+SAFE_ID = r"^[a-zA-Z0-9_-]+$"
 
 
 class ChatMessage(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     role: Literal["user", "assistant"]
-    content: str = Field(max_length=1000)
+    content: str
 
 
 class ChatRequest(BaseModel):
-    case_id: str = Field(pattern=r"^[a-zA-Z0-9_-]+$")
-    character_id: str = Field(pattern=r"^[a-zA-Z0-9_-]+$")
+    character_id: str = Field(pattern=SAFE_ID)
     message: str = Field(min_length=1, max_length=500)
-    history: list[ChatMessage] = Field(default_factory=list, max_length=20)
-    evidence_shown: list[str] = Field(default_factory=list, max_length=50)
+
+
+class PresentRequest(BaseModel):
+    character_id: str = Field(pattern=SAFE_ID)
+    evidence_id: str = Field(pattern=SAFE_ID)
 
 
 class ChatResponse(BaseModel):
