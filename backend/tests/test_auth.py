@@ -35,7 +35,11 @@ def test_login_ok(client, username):
     response = login(client, username)
 
     assert response.status_code == 200
-    assert response.json() == {"username": username, "role": "player"}
+    assert response.json() == {
+        "username": username,
+        "role": "player",
+        "consented": False,
+    }
     assert "httponly" in response.headers["set-cookie"].lower()
     assert client.get("/auth/me").json()["username"] == username
 
@@ -109,3 +113,18 @@ def test_token_stored_hashed(client, username):
     with SessionLocal() as db:
         assert db.get(AuthToken, token) is None
         assert db.get(AuthToken, auth.hash_token(token)) is not None
+
+
+def test_consent(client, username):
+    login(client, username)
+
+    first = client.post("/auth/consent")
+    second = client.post("/auth/consent")
+
+    assert first.json()["consented"] is True
+    assert second.status_code == 200
+    assert client.get("/auth/me").json()["consented"] is True
+
+
+def test_consent_requires_login(client):
+    assert client.post("/auth/consent").status_code == 401

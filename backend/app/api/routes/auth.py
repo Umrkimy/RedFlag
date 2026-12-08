@@ -43,3 +43,9 @@ def logout(response: Response, db: DbSession, token: SessionCookie = None) -> No
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser):
     return user
+
+
+@router.post("/consent", response_model=UserOut)
+def consent(user: CurrentUser, db: DbSession):
+    auth.give_consent(db, user)
+    return user
