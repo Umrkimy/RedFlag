@@ -1,6 +1,15 @@
+from app.models.auth_token import AuthToken
 from app.models.collected_evidence import CollectedEvidence
 from app.models.game_session import GameSession
 from app.models.message import Message
 from app.models.presented_evidence import PresentedEvidence
+from app.models.user import User
 
-__all__ = ["CollectedEvidence", "GameSession", "Message", "PresentedEvidence"]
+__all__ = [
+    "AuthToken",
+    "CollectedEvidence",
+    "GameSession",
+    "Message",
+    "PresentedEvidence",
+    "User",
+]
