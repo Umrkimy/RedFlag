@@ -2,9 +2,8 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path
-from sqlalchemy.orm import Session
 
-from app.core.db import get_db
+from app.api.deps import DbSession
 from app.models import GameSession
 from app.schemas.chat import (
     SAFE_ID,
@@ -21,8 +20,6 @@ from app.services.evidence import load_evidence
 router = APIRouter()
 
 DEFAULT_VARIANT = "A"
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 def get_game(session_id: uuid.UUID, db: DbSession) -> GameSession:

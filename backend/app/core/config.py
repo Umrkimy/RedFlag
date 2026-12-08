@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     database_url: str
     openai_api_key: str
     openai_model: str = "gpt-6-luna"
+    cookie_secure: bool = False
 
     model_config = SettingsConfigDict(
         env_file="../.env",
