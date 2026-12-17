@@ -6,6 +6,7 @@ class Flag(BaseModel):
     label: str
     evidence: list[str]
     sources: list[str]
+    search: str | None = None
 
 
 class DecoyFlag(BaseModel):

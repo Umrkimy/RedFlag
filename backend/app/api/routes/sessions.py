@@ -5,7 +5,13 @@ from fastapi import APIRouter, Depends, HTTPException, Path
 
 from app.api.deps import CurrentUser, DbSession
 from app.models import GameSession
-from app.schemas.board import BoardOut, ReportRequest, ResultOut, TagRequest
+from app.schemas.board import (
+    BoardOut,
+    DebriefOut,
+    ReportRequest,
+    ResultOut,
+    TagRequest,
+)
 from app.schemas.chat import (
     SAFE_ID,
     ChatMessage,
@@ -15,7 +21,7 @@ from app.schemas.chat import (
 )
 from app.schemas.evidence import EvidenceOut
 from app.schemas.game_session import ExploreRequest, SessionCreate, SessionOut
-from app.services import assessment, board, game
+from app.services import assessment, board, debrief, game
 from app.services.evidence import load_evidence
 
 router = APIRouter()
@@ -150,3 +156,11 @@ def get_result(current: CurrentGame, db: DbSession):
     if found is None:
         raise HTTPException(status_code=404, detail="Report not submitted")
     return found
+
+
+@router.get("/sessions/{session_id}/debrief", response_model=DebriefOut)
+def get_debrief(current: CurrentGame, db: DbSession):
+    found = board.result(db, current)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Report not submitted")
+    return debrief.get_or_build(db, current, found)

@@ -15,12 +15,12 @@ flags:
   - id: rf_urgency
     label: Pressure to act fast
     evidence: [ev_job_ad, ev_recruiter_chat_screenshot]
-    sources: [S20]
+    sources: [S08]
 
   - id: rf_secrecy
     label: Told to keep it secret from family or friends
     evidence: [ev_recruiter_chat_screenshot]
-    sources: [S09]
+    sources: [S08]
 
   - id: rf_personal_account
     label: Payment goes to a personal bank account
@@ -45,12 +45,13 @@ flags:
   - id: rf_fake_earnings
     label: Earnings claims do not match the records
     evidence: [ev_payout_history]
-    sources: [S09]
+    sources: [S21, S08]
+    search: Fake payout screenshots and earnings claims used to build trust
 
   - id: rf_pay_to_upgrade
     label: Must pay more to unlock higher earnings
     evidence: [ev_vip_upgrade_receipt]
-    sources: [S09]
+    sources: [S21]
 
 decoy_flags:
   - id: rf_asks_for_tac
