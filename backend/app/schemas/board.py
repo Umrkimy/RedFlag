@@ -67,3 +67,30 @@ class ResultOut(BaseModel):
     questions_correct: int
     flags: list[FlagResult]
     questions: list[QuestionResult]
+
+
+class Citation(BaseModel):
+    id: str
+    title: str
+    publisher: str
+    url: str
+
+
+class DebriefFlag(BaseModel):
+    id: str
+    label: str
+    found: bool
+    evidence: list[str]
+    explanation: str
+    citations: list[Citation]
+
+
+class DebriefOut(BaseModel):
+    score: int
+    flags_found: int
+    flags_total: int
+    wrong_tags: int
+    flags: list[DebriefFlag]
+    questions: list[QuestionResult]
+    advice: str
+    advice_citations: list[Citation]

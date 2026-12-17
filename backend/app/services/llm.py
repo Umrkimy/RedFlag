@@ -1,3 +1,5 @@
+import json
+
 from openai import OpenAI
 
 from app.core.config import settings
@@ -17,3 +19,20 @@ def generate_reply(system_prompt: str, history: list[ChatMessage], message: str)
     )
 
     return resp.choices[0].message.content or ""
+
+
+def generate_json(system_prompt: str, message: str) -> dict:
+    resp = client.chat.completions.create(
+        model=settings.openai_model,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": message},
+        ],
+        response_format={"type": "json_object"},
+    )
+    return json.loads(resp.choices[0].message.content or "{}")
+
+
+def embed(texts: list[str]) -> list[list[float]]:
+    resp = client.embeddings.create(model=settings.embedding_model, input=texts)
+    return [item.embedding for item in resp.data]

@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     database_url: str
     openai_api_key: str
     openai_model: str = "gpt-6-luna"
+    embedding_model: str = "text-embedding-3-small"
     cookie_secure: bool = False
 
     model_config = SettingsConfigDict(
