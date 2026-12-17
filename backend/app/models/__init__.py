@@ -1,3 +1,4 @@
+from app.models.assessment_result import AssessmentResult
 from app.models.auth_token import AuthToken
 from app.models.case_report import CaseReport
 from app.models.collected_evidence import CollectedEvidence
@@ -8,6 +9,7 @@ from app.models.tag import Tag
 from app.models.user import User
 
 __all__ = [
+    "AssessmentResult",
     "AuthToken",
     "CaseReport",
     "CollectedEvidence",
