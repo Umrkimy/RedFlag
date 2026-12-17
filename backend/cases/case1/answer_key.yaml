@@ -1,0 +1,106 @@
+variant: A
+points: 15
+
+flags:
+  - id: rf_unrealistic_pay
+    label: Pay is too high for easy work
+    evidence: [ev_job_ad, ev_offer_letter]
+    sources: [S20]
+
+  - id: rf_upfront_fee
+    label: Asks you to pay before you start
+    evidence: [ev_recruiter_chat_screenshot, ev_bank_transfer_receipt]
+    sources: [S20]
+
+  - id: rf_urgency
+    label: Pressure to act fast
+    evidence: [ev_job_ad, ev_recruiter_chat_screenshot]
+    sources: [S20]
+
+  - id: rf_secrecy
+    label: Told to keep it secret from family or friends
+    evidence: [ev_recruiter_chat_screenshot]
+    sources: [S09]
+
+  - id: rf_personal_account
+    label: Payment goes to a personal bank account
+    evidence: [ev_bank_transfer_receipt]
+    sources: [S10, S12]
+
+  - id: rf_unregistered_company
+    label: Company is not registered with SSM
+    evidence: [ev_ssm_search]
+    sources: [S17]
+
+  - id: rf_no_company_details
+    label: No office address or named contact, WhatsApp only
+    evidence: [ev_offer_letter]
+    sources: [S20]
+
+  - id: rf_referral_reward
+    label: Members are paid to bring in friends
+    evidence: [ev_referral_message, ev_danial_story]
+    sources: [S09]
+
+  - id: rf_fake_earnings
+    label: Earnings claims do not match the records
+    evidence: [ev_payout_history]
+    sources: [S09]
+
+  - id: rf_pay_to_upgrade
+    label: Must pay more to unlock higher earnings
+    evidence: [ev_vip_upgrade_receipt]
+    sources: [S09]
+
+decoy_flags:
+  - id: rf_asks_for_tac
+    label: Asks for your password or TAC
+  - id: rf_bad_grammar
+    label: Poor spelling and grammar
+
+decoy_evidence: [ev_bank_security_sms]
+
+questions:
+  - id: q_aina_lie
+    text: What did Aina lie about?
+    options:
+      - id: a
+        text: She found the job advertisement on social media.
+      - id: b
+        text: She never paid the recruiter any money.
+      - id: c
+        text: The recruiter stopped replying to her messages.
+    answer: b
+
+  - id: q_danial_lie
+    text: What did Danial lie about?
+    options:
+      - id: a
+        text: He reposted the job advertisement on his Instagram story.
+      - id: b
+        text: He thought it was a real part-time job.
+      - id: c
+        text: He got nothing for sharing the post.
+    answer: c
+
+  - id: q_mira_lie
+    text: What did Mira lie about?
+    options:
+      - id: a
+        text: She has earned more than RM3,000 from the job.
+      - id: b
+        text: She has been in the Telegram group for two months.
+      - id: c
+        text: The tasks were liking and reviewing products.
+    answer: a
+
+  - id: q_paid_recruiter
+    text: Who was paid for bringing Aina into the job?
+    options:
+      - id: victim
+        text: Aina
+      - id: friend
+        text: Danial
+      - id: group_member
+        text: Mira
+    answer: friend
