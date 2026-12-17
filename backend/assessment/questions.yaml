@@ -1,0 +1,302 @@
+topics:
+  - id: pay
+    questions:
+      - id: pay_1
+        text: A "data entry" job on Facebook pays RM250 a day, needs no experience and only asks that you have a phone. Which detail is the most suspicious?
+        options:
+          - {id: a, text: It is advertised on Facebook}
+          - {id: b, text: High daily pay for simple work that needs no experience}
+          - {id: c, text: Data entry is not a real job}
+          - {id: d, text: It requires a phone}
+        answer: b
+
+      - id: pay_2
+        text: Which of these job offers is most likely a scam?
+        options:
+          - {id: a, text: "Café crew, RM9 per hour, walk-in interview at the outlet"}
+          - {id: b, text: "Tuition tutor, RM40 per hour, interview with the centre manager"}
+          - {id: c, text: "Social media assistant, RM5,000 a month for one hour a day, start today without an interview"}
+          - {id: d, text: "Retail intern, RM1,200 allowance, apply through the company's career page"}
+        answer: c
+
+      - id: pay_3
+        text: A recruiter says a remote job pays RM4,000 a month for writing short product reviews because "our clients pay a lot for reviews". What is the best way to think about this?
+        options:
+          - {id: a, text: "It makes sense, because online marketing is profitable"}
+          - {id: b, text: "No company pays that much for tasks anyone can do in minutes; the explanation is there to remove your doubt"}
+          - {id: c, text: It is fine as long as they send a contract}
+          - {id: d, text: It is only suspicious if they ask for your IC}
+        answer: b
+
+  - id: fee
+    questions:
+      - id: fee_1
+        text: After a WhatsApp "interview", you are asked to pay RM150 for "uniform and system access", refunded with your first salary. What is this?
+        options:
+          - {id: a, text: "Normal, because the money is refunded"}
+          - {id: b, text: "Fine, because the amount is small"}
+          - {id: c, text: "A warning sign: real employers do not make you pay to start, even with a refund promise"}
+          - {id: d, text: Fine if they send a receipt}
+        answer: c
+
+      - id: fee_2
+        text: Which request from an employer is the most acceptable?
+        options:
+          - {id: a, text: Pay RM300 for training before your first day}
+          - {id: b, text: Buy a starter kit from them to unlock your first tasks}
+          - {id: c, text: Pay a processing fee for your work permit to an agent on Telegram}
+          - {id: d, text: "Give your bank account number for salary after signing an offer at the office of a company you have verified"}
+        answer: d
+
+      - id: fee_3
+        text: A job in Thailand offers RM8,000 a month and free flights, but you must pay RM1,000 "visa processing" to an agent on Telegram. What is the biggest risk?
+        options:
+          - {id: a, text: Losing the RM1,000}
+          - {id: b, text: "Being trafficked into a scam compound overseas; check the offer and agency through official channels first"}
+          - {id: c, text: The visa might be delayed}
+          - {id: d, text: The salary might be paid in baht}
+        answer: b
+
+  - id: account
+    questions:
+      - id: account_1
+        text: The "company" asks you to pay into an account named NUR ATIQAH BT SALLEH, saying it is their finance officer's account to save on bank fees. What should you conclude?
+        options:
+          - {id: a, text: "Reasonable, small companies do this"}
+          - {id: b, text: "Payment to a personal account is a strong scam sign; check the account on Semak Mule and do not pay"}
+          - {id: c, text: Fine if the officer sends her staff card}
+          - {id: d, text: Fine if the amount is under RM500}
+        answer: b
+
+      - id: account_2
+        text: You check a bank account on Semak Mule before paying, and it shows no reports. What does this mean?
+        options:
+          - {id: a, text: The account is safe to pay}
+          - {id: b, text: The company is registered with SSM}
+          - {id: c, text: "Only that no one has reported it yet; new scam accounts often have no reports"}
+          - {id: d, text: The police have approved the account}
+        answer: c
+
+      - id: account_3
+        text: A part-time job pays RM500 a week to receive "company payments" into your bank account and transfer them to another account. What is this?
+        options:
+          - {id: a, text: A normal finance assistant job}
+          - {id: b, text: "Money mule recruitment; letting others use your account for their money is a crime even if you did not run the scam"}
+          - {id: c, text: Legal as long as you keep records}
+          - {id: d, text: Only a problem if the amount is large}
+        answer: b
+
+  - id: verify
+    questions:
+      - id: verify_1
+        text: How can you check whether a Malaysian company is really registered?
+        options:
+          - {id: a, text: Look at its Instagram follower count}
+          - {id: b, text: Ask the recruiter for a photo of the office}
+          - {id: c, text: Search the company name or registration number on SSM}
+          - {id: d, text: Check whether the offer letter has a logo and a stamp}
+        answer: c
+
+      - id: verify_2
+        text: The recruiter gives an SSM number, and SSM shows the company is real and active. Is the job now safe?
+        options:
+          - {id: a, text: "Yes, SSM proves it"}
+          - {id: b, text: "Not necessarily; scammers pretend to be real companies, so contact the company through its own official website or office"}
+          - {id: c, text: Yes if the recruiter also has a LinkedIn profile}
+          - {id: d, text: Yes if they ask you to pay into a company account}
+        answer: b
+
+      - id: verify_3
+        text: You see a job from a well-known company posted in a Telegram group. What is the best way to confirm it?
+        options:
+          - {id: a, text: Ask the Telegram admin for proof}
+          - {id: b, text: Call the phone number in the post}
+          - {id: c, text: "Find the company's official career page or phone number yourself and ask them"}
+          - {id: d, text: Check that other group members have applied}
+        answer: c
+
+  - id: pressure
+    questions:
+      - id: pressure_1
+        text: The recruiter tells you not to tell your family until you start earning. Why do scammers do this?
+        options:
+          - {id: a, text: To make the job a nice surprise}
+          - {id: b, text: To stop people who could warn you from getting involved}
+          - {id: c, text: Because company rules require it}
+          - {id: d, text: To protect your privacy}
+        answer: b
+
+      - id: pressure_2
+        text: The recruiter says "only 3 slots left, confirm and pay within 30 minutes". What is the main purpose of this?
+        options:
+          - {id: a, text: To reward fast applicants}
+          - {id: b, text: To rush you so you do not stop to check the offer}
+          - {id: c, text: Because the company is very popular}
+          - {id: d, text: To test your commitment}
+        answer: b
+
+      - id: pressure_3
+        text: Which recruiter message is the strongest warning sign?
+        options:
+          - {id: a, text: "Please bring your IC to the interview at our office."}
+          - {id: b, text: "Your interview is next Tuesday at 10am."}
+          - {id: c, text: "Don't discuss this offer with your parents yet, they won't understand online jobs."}
+          - {id: d, text: "HR will email your offer letter from our company address."}
+        answer: c
+
+  - id: social_proof
+    questions:
+      - id: social_proof_1
+        text: Members of a job group keep posting screenshots of big payouts. What should you think?
+        options:
+          - {id: a, text: The job must be real}
+          - {id: b, text: The screenshots could be fake or staged to make the job look trustworthy}
+          - {id: c, text: You should join quickly before slots run out}
+          - {id: d, text: "Only the admin's posts can be fake"}
+        answer: b
+
+      - id: social_proof_2
+        text: A Telegram job group has 5,000 members and many messages saying "withdrawal success!". What best explains this?
+        options:
+          - {id: a, text: So many people cannot all be wrong}
+          - {id: b, text: "Members and messages can be fake accounts or paid helpers; group size proves nothing"}
+          - {id: c, text: Telegram checks groups before they grow large}
+          - {id: d, text: The job is real but slow to pay}
+        answer: b
+
+      - id: social_proof_3
+        text: A coursemate shows you RM150 she received from an online task job. What is the most accurate conclusion?
+        options:
+          - {id: a, text: The job is proven real}
+          - {id: b, text: "Small early payouts are a common trick to build trust before asking for bigger payments"}
+          - {id: c, text: She will earn more if she keeps going}
+          - {id: d, text: You should join using her link}
+        answer: b
+
+  - id: upgrade
+    questions:
+      - id: upgrade_1
+        text: After a few small payouts, the group asks you to pay RM2,000 to upgrade to "VIP" tasks with higher pay. What is happening?
+        options:
+          - {id: a, text: A normal promotion}
+          - {id: b, text: An investment opportunity}
+          - {id: c, text: A common task-scam trick to take a larger payment}
+          - {id: d, text: A loyalty test you should pass}
+        answer: c
+
+      - id: upgrade_2
+        text: Your task account shows RM3,200 in earnings, but you must pay a RM600 "tax" before you can withdraw. What should you do?
+        options:
+          - {id: a, text: "Pay, since you will get RM3,200 back"}
+          - {id: b, text: Ask them to take the tax from your earnings and pay if they refuse}
+          - {id: c, text: "Stop paying; the balance is only numbers on their screen, and report it"}
+          - {id: d, text: Borrow money from a friend to pay it}
+        answer: c
+
+      - id: upgrade_3
+        text: You lost RM800 to a task scam. A Facebook page offers to recover your money for a fee, saying it works with the police. What is this?
+        options:
+          - {id: a, text: A useful recovery service}
+          - {id: b, text: "Another scam; report through official channels such as 997 or the police, which never charge to recover money"}
+          - {id: c, text: Safe if the page has the police logo}
+          - {id: d, text: Worth trying because you already lost money}
+        answer: b
+
+  - id: referral
+    questions:
+      - id: referral_1
+        text: A close friend shares a job link and says "legit one, register using my link". What is the safest response?
+        options:
+          - {id: a, text: Trust it because your friend said so}
+          - {id: b, text: "Check the job yourself, because your friend may be paid for each sign-up or may have been fooled"}
+          - {id: c, text: Register first and check later}
+          - {id: d, text: Share it with other friends}
+        answer: b
+
+      - id: referral_2
+        text: An online job pays you RM50 for every friend who registers through your link. What does this suggest?
+        options:
+          - {id: a, text: The company has a generous marketing budget}
+          - {id: b, text: "The scheme depends on recruiting people you know, which turns you into part of the scam"}
+          - {id: c, text: Referral bonuses prove the company is real}
+          - {id: d, text: It is safe if you only invite close friends}
+        answer: b
+
+      - id: referral_3
+        text: Your cousin, whom you trust, says she has done an online job for a month. What is the best next step?
+        options:
+          - {id: a, text: Join because she is family}
+          - {id: b, text: "Ask whether she has withdrawn more than she paid in, and verify the company yourself"}
+          - {id: c, text: Join with a small amount first}
+          - {id: d, text: Ask her for the recruiter's number and pay the recruiter directly}
+        answer: b
+
+  - id: legit
+    questions:
+      - id: legit_1
+        text: Which message is most likely genuine?
+        options:
+          - {id: a, text: "Your account is frozen. Reply with your TAC to unlock it."}
+          - {id: b, text: "You have transferred RM800.00. If this was not you, call the number on the back of your card. We will never ask for your password or TAC."}
+          - {id: c, text: Click this link within 1 hour to claim your refund.}
+          - {id: d, text: "Congratulations, you are selected! Pay the registration fee today."}
+        answer: b
+
+      - id: legit_2
+        text: Which job advertisement is most likely real?
+        options:
+          - {id: a, text: "On the company's own career page, with its SSM number, office address and an interview at the office"}
+          - {id: b, text: "WhatsApp-only contact with \"HR Sarah\" and a Gmail address"}
+          - {id: c, text: "Instagram post with high pay and \"DM now, limited slots\""}
+          - {id: d, text: Telegram group post with payout screenshots}
+        answer: a
+
+      - id: legit_3
+        text: You get an SMS saying "Your bank account will be frozen in 24 hours. Call 03-2xxx xxxx to verify." What should you do?
+        options:
+          - {id: a, text: Call the number in the SMS quickly}
+          - {id: b, text: Reply with your IC number to verify}
+          - {id: c, text: "Ignore the number in the SMS and contact the bank through the number on your card or its official app"}
+          - {id: d, text: Forward it to friends to check}
+        answer: c
+
+  - id: response
+    questions:
+      - id: response_1
+        text: You realise you just transferred money to a scammer. What should you do first?
+        options:
+          - {id: a, text: Wait a few days in case the recruiter replies}
+          - {id: b, text: Post about it on social media}
+          - {id: c, text: Call your bank or the National Scam Response Centre (997) immediately}
+          - {id: d, text: Transfer more money to get the first payment back}
+        answer: c
+
+      - id: response_2
+        text: How soon should you make a police report after a scam transfer?
+        options:
+          - {id: a, text: Within 24 hours}
+          - {id: b, text: Within a month}
+          - {id: c, text: Only if the amount is above RM1,000}
+          - {id: d, text: Only after the bank refuses to help}
+        answer: a
+
+      - id: response_3
+        text: After being scammed, what should you keep for the report?
+        options:
+          - {id: a, text: "Nothing; delete the chats so no one sees them"}
+          - {id: b, text: Only the last message from the scammer}
+          - {id: c, text: "Transaction receipts, chats, screenshots and the scammer's phone and account numbers"}
+          - {id: d, text: Only your bank statement at the end of the month}
+        answer: c
+
+sus:
+  - {id: s01, text: I think that I would like to use this system frequently.}
+  - {id: s02, text: I found the system unnecessarily complex.}
+  - {id: s03, text: I thought the system was easy to use.}
+  - {id: s04, text: I think that I would need the support of a technical person to be able to use this system.}
+  - {id: s05, text: I found the various functions in this system were well integrated.}
+  - {id: s06, text: I thought there was too much inconsistency in this system.}
+  - {id: s07, text: I would imagine that most people would learn to use this system very quickly.}
+  - {id: s08, text: I found the system very cumbersome to use.}
+  - {id: s09, text: I felt very confident using the system.}
+  - {id: s10, text: I needed to learn a lot of things before I could get going with this system.}

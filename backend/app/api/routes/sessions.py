@@ -15,7 +15,7 @@ from app.schemas.chat import (
 )
 from app.schemas.evidence import EvidenceOut
 from app.schemas.game_session import ExploreRequest, SessionCreate, SessionOut
-from app.services import board, game
+from app.services import assessment, board, game
 from app.services.evidence import load_evidence
 
 router = APIRouter()
@@ -46,6 +46,8 @@ ActiveGame = Annotated[GameSession, Depends(get_active_game)]
 def create_session(req: SessionCreate, user: CurrentUser, db: DbSession):
     if not user.consented:
         raise HTTPException(status_code=403, detail="Consent required")
+    if assessment.get_result(db, user, assessment.PRE) is None:
+        raise HTTPException(status_code=403, detail="Pre-test required")
     try:
         load_evidence(req.case_id)
     except FileNotFoundError:
