@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path
 
 from app.api.deps import CurrentUser, DbSession
 from app.models import GameSession
+from app.schemas.board import BoardOut, ReportRequest, ResultOut, TagRequest
 from app.schemas.chat import (
     SAFE_ID,
     ChatMessage,
@@ -14,7 +15,7 @@ from app.schemas.chat import (
 )
 from app.schemas.evidence import EvidenceOut
 from app.schemas.game_session import ExploreRequest, SessionCreate, SessionOut
-from app.services import game
+from app.services import board, game
 from app.services.evidence import load_evidence
 
 router = APIRouter()
@@ -30,6 +31,15 @@ def get_game(session_id: uuid.UUID, user: CurrentUser, db: DbSession) -> GameSes
 
 
 CurrentGame = Annotated[GameSession, Depends(get_game)]
+
+
+def get_active_game(current: CurrentGame) -> GameSession:
+    if current.finished_at is not None:
+        raise HTTPException(status_code=409, detail="Case already submitted")
+    return current
+
+
+ActiveGame = Annotated[GameSession, Depends(get_active_game)]
 
 
 @router.post("/sessions", response_model=SessionOut, status_code=201)
@@ -51,7 +61,7 @@ def create_session(req: SessionCreate, user: CurrentUser, db: DbSession):
 
 
 @router.post("/sessions/{session_id}/explore", response_model=list[EvidenceOut])
-def explore(req: ExploreRequest, current: CurrentGame, db: DbSession):
+def explore(req: ExploreRequest, current: ActiveGame, db: DbSession):
     return game.explore(db, current, req.location)
 
 
@@ -61,7 +71,7 @@ def list_evidence(current: CurrentGame, db: DbSession):
 
 
 @router.post("/sessions/{session_id}/chat", response_model=ChatResponse)
-def chat(req: ChatRequest, current: CurrentGame, db: DbSession):
+def chat(req: ChatRequest, current: ActiveGame, db: DbSession):
     try:
         reply = game.talk(db, current, req.character_id, req.message)
     except FileNotFoundError:
@@ -70,7 +80,7 @@ def chat(req: ChatRequest, current: CurrentGame, db: DbSession):
 
 
 @router.post("/sessions/{session_id}/present", response_model=ChatResponse)
-def present(req: PresentRequest, current: CurrentGame, db: DbSession):
+def present(req: PresentRequest, current: ActiveGame, db: DbSession):
     try:
         reply = game.present(db, current, req.character_id, req.evidence_id)
     except FileNotFoundError:
@@ -89,3 +99,52 @@ def chat_history(
     db: DbSession,
 ):
     return game.history(db, current.id, character_id)
+
+
+@router.get("/sessions/{session_id}/board", response_model=BoardOut)
+def get_board(current: CurrentGame, db: DbSession):
+    return board.board(db, current)
+
+
+@router.post("/sessions/{session_id}/tags", response_model=BoardOut, status_code=201)
+def add_tag(req: TagRequest, current: ActiveGame, db: DbSession):
+    try:
+        board.add_tag(db, current, req.evidence_id, req.flag_id)
+    except board.UnknownFlagError:
+        raise HTTPException(status_code=404, detail="Flag not found") from None
+    except game.EvidenceNotCollectedError:
+        raise HTTPException(status_code=403, detail="Evidence not collected") from None
+    except board.NoPointsLeftError:
+        raise HTTPException(
+            status_code=409, detail="No investigation points left"
+        ) from None
+    return board.board(db, current)
+
+
+@router.delete(
+    "/sessions/{session_id}/tags/{evidence_id}/{flag_id}", response_model=BoardOut
+)
+def remove_tag(
+    evidence_id: Annotated[str, Path(pattern=SAFE_ID)],
+    flag_id: Annotated[str, Path(pattern=SAFE_ID)],
+    current: ActiveGame,
+    db: DbSession,
+):
+    board.remove_tag(db, current, evidence_id, flag_id)
+    return board.board(db, current)
+
+
+@router.post("/sessions/{session_id}/report", response_model=ResultOut)
+def submit_report(req: ReportRequest, current: ActiveGame, db: DbSession):
+    try:
+        return board.submit_report(db, current, req.answers)
+    except board.InvalidAnswerError as e:
+        raise HTTPException(status_code=422, detail=f"Invalid answer: {e}") from None
+
+
+@router.get("/sessions/{session_id}/result", response_model=ResultOut)
+def get_result(current: CurrentGame, db: DbSession):
+    found = board.result(db, current)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Report not submitted")
+    return found
