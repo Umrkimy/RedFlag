@@ -90,12 +90,14 @@ def chat(req: ChatRequest, current: ActiveGame, db: DbSession):
 @router.post("/sessions/{session_id}/present", response_model=ChatResponse)
 def present(req: PresentRequest, current: ActiveGame, db: DbSession):
     try:
-        reply = game.present(db, current, req.character_id, req.evidence_id)
+        reply, breakthrough = game.present(
+            db, current, req.character_id, req.evidence_id
+        )
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="Character not found") from None
     except game.EvidenceNotCollectedError:
         raise HTTPException(status_code=403, detail="Evidence not collected") from None
-    return ChatResponse(reply=reply)
+    return ChatResponse(reply=reply, breakthrough=breakthrough)
 
 
 @router.get(

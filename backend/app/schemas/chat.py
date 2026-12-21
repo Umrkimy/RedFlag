@@ -24,3 +24,4 @@ class PresentRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     reply: str
+    breakthrough: bool = False

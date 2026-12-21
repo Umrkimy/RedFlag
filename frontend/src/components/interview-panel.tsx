@@ -1,5 +1,6 @@
 "use client";
 
+import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/button";
@@ -8,6 +9,7 @@ import { CaseSkeleton } from "@/components/case-skeleton";
 import { ErrorText } from "@/components/error-text";
 import type { Evidence } from "@/components/evidence-viewer";
 import { LoadFeedback } from "@/components/load-feedback";
+import { Portrait, type Mood } from "@/components/portrait";
 import { api, type Schemas } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
@@ -21,31 +23,59 @@ const characters = [
 ] as const;
 
 type Character = (typeof characters)[number];
-type Message = Schemas["ChatMessage"];
+type Message = Schemas["ChatMessage"] & { breakthrough?: boolean };
+type Notify = (text: string, tone?: "find" | "break") => void;
 
-export function InterviewPanel({ sessionId, evidence }: { sessionId: string; evidence: Evidence[] }) {
+const moodText: Record<Mood, string> = { calm: "Calm", nervous: "Nervous", caught: "Caught out" };
+
+export function InterviewPanel({ sessionId, evidence, onNotice }: { sessionId: string; evidence: Evidence[]; onNotice: Notify }) {
   const [character, setCharacter] = useState<Character>(characters[0]);
   const [sending, setSending] = useState(false);
+  const [moods, setMoods] = useState<Record<string, Mood>>({});
+  const reduceMotion = useReducedMotion();
+  const mood = moods[character.id] ?? "calm";
+  const setMood = useCallback((id: string, next: Mood) => setMoods((previous) => ({ ...previous, [id]: next })), []);
 
   return (
     <Card className="h-full min-w-0 p-4 sm:p-5">
-      <h2 className="mb-3 text-lg font-semibold">Interview</h2>
-      <div aria-label="Characters" className="flex flex-wrap gap-2">
+      <h2 className="sr-only">Interview</h2>
+      <div aria-label="Characters" role="group" className="mb-4 grid grid-cols-3 gap-2">
         {characters.map((person) => (
           <button
             key={person.id}
             type="button"
             disabled={sending}
             aria-pressed={character.id === person.id}
-            className="flex min-h-11 items-center gap-1.5 rounded-md border border-line px-2 text-sm font-semibold aria-pressed:border-red aria-pressed:bg-red-soft focus-visible:outline-2 focus-visible:outline-red disabled:opacity-60"
+            className="flex min-h-11 flex-col items-center gap-1 rounded-sm border border-line p-1.5 text-xs font-semibold sm:flex-row sm:gap-2 sm:text-sm lg:flex-col lg:gap-1 lg:text-xs 2xl:flex-row 2xl:gap-2 2xl:text-sm transition-colors hover:bg-soft aria-pressed:border-red aria-pressed:bg-red-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red disabled:cursor-not-allowed"
             onClick={() => setCharacter(person)}
           >
-            <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-soft text-xs">{person.name[0]}</span>
-            {person.name}
+            <Portrait name={person.name} mood={moods[person.id] ?? "calm"} className="aspect-square w-8 shrink-0 rounded-sm" />
+            <span className="max-w-full truncate">{person.name}</span>
           </button>
         ))}
       </div>
-      <p className="mt-2 text-sm text-muted">{character.role}</p>
+      <div className="flex gap-4">
+        <motion.div
+          key={character.id + mood}
+          initial={reduceMotion || mood !== "caught" ? false : { x: -6 }}
+          animate={{ x: 0 }}
+          transition={{ type: "spring", stiffness: 700, damping: 9 }}
+          className="shrink-0"
+        >
+          <Portrait
+            name={character.name}
+            mood={mood}
+            className={cn("aspect-[4/5] w-24 shadow-card ring-1 ring-line xl:w-28", mood === "caught" && "ring-2 ring-red")}
+          />
+        </motion.div>
+        <div className="min-w-0 flex-1">
+          <p className="font-serif text-2xl font-semibold">{character.name}</p>
+          <p className="text-sm text-muted">{character.role}</p>
+          <p className={cn("mt-2 inline-block rounded-sm px-2 py-0.5 text-xs font-semibold", mood === "caught" ? "bg-red text-white" : "bg-soft text-muted")}>
+            {moodText[mood]}
+          </p>
+        </div>
+      </div>
       <InterviewThread
         key={character.id}
         character={character}
@@ -53,19 +83,25 @@ export function InterviewPanel({ sessionId, evidence }: { sessionId: string; evi
         evidence={evidence}
         sending={sending}
         setSending={setSending}
+        mood={mood}
+        setMood={(next) => setMood(character.id, next)}
+        onNotice={onNotice}
       />
     </Card>
   );
 }
 
 function InterviewThread({
-  character, sessionId, evidence, sending, setSending,
+  character, sessionId, evidence, sending, setSending, mood, setMood, onNotice,
 }: {
   character: Character;
   sessionId: string;
   evidence: Evidence[];
   sending: boolean;
   setSending: (value: boolean) => void;
+  mood: Mood;
+  setMood: (mood: Mood) => void;
+  onNotice: Notify;
 }) {
   const { redirectFor } = useCaseRoutes(sessionId);
   const loadHistory = useCallback((signal: AbortSignal) => api.GET("/sessions/{session_id}/chat/{character_id}", {
@@ -91,6 +127,7 @@ function InterviewThread({
     setSending(true);
     setPending(content);
     setChoosing(false);
+    if (item || mood === "caught") setMood("nervous");
 
     try {
       const params = { path: { session_id: sessionId } };
@@ -105,8 +142,12 @@ function InterviewThread({
         });
 
       if (result.data) {
-        const reply = result.data.reply;
-        setMessages((previous) => [...previous, { role: "user", content }, { role: "assistant", content: reply }]);
+        const { reply, breakthrough } = result.data;
+        setMessages((previous) => [...previous, { role: "user", content }, { role: "assistant", content: reply, breakthrough }]);
+        if (breakthrough) {
+          setMood("caught");
+          onNotice(character.name + " changed their story", "break");
+        }
         if (!item) setDraft("");
       } else if (!redirectFor(result.response, result.error)) {
         setError(apiErrorMessage(result.error, "Couldn’t get a reply. Try again."));
@@ -119,7 +160,7 @@ function InterviewThread({
     }
   }
 
-  const conversation = [...(history.data ?? []), ...messages];
+  const conversation: Message[] = [...(history.data ?? []), ...messages];
   if (pending) conversation.push({ role: "user", content: pending });
 
   return (
@@ -138,9 +179,14 @@ function InterviewThread({
         {conversation.map((message, index) => (
           <p
             key={index}
-            className={cn("w-fit max-w-[90%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm", message.role === "user" ? "ml-auto bg-chat-me" : "bg-paper")}
+            className={cn(
+              "w-fit max-w-[90%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm",
+              message.role === "user" ? "ml-auto bg-chat-me" : "bg-paper",
+              message.breakthrough && "bg-red-soft ring-2 ring-red",
+            )}
           >
             <span className="sr-only">{message.role === "user" ? "You: " : character.name + ": "}</span>
+            {message.breakthrough && <span className="mb-1 block text-xs font-semibold text-red-ink">New admission</span>}
             {message.content.replace(/^\[I show you the evidence: ([\s\S]+)\]$/, "[Presented: $1]")}
           </p>
         ))}

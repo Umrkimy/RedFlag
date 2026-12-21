@@ -88,12 +88,18 @@ def talk(db: Session, game: GameSession, character_id: str, message: str) -> str
     return reply
 
 
-def present(db: Session, game: GameSession, character_id: str, evidence_id: str) -> str:
-    load_truth_sheet(game.case_id, character_id)
+def present(
+    db: Session, game: GameSession, character_id: str, evidence_id: str
+) -> tuple[str, bool]:
+    sheet = load_truth_sheet(game.case_id, character_id)
     if evidence_id not in collected_ids(db, game.id):
         raise EvidenceNotCollectedError(evidence_id)
 
+    breakthrough = False
     if evidence_id not in shown_ids(db, game.id, character_id):
+        triggers = {lie.exposed_by for lie in sheet.lies}
+        triggers |= {secret.unlock_by for secret in sheet.hides}
+        breakthrough = evidence_id in triggers
         db.add(
             PresentedEvidence(
                 session_id=game.id, character_id=character_id, evidence_id=evidence_id
@@ -103,4 +109,5 @@ def present(db: Session, game: GameSession, character_id: str, evidence_id: str)
 
     catalogue = {e.id: e for e in load_evidence(game.case_id).items}
     title = catalogue[evidence_id].title
-    return talk(db, game, character_id, f"[I show you the evidence: {title}]")
+    reply = talk(db, game, character_id, f"[I show you the evidence: {title}]")
+    return reply, breakthrough

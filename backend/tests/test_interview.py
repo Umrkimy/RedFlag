@@ -57,7 +57,7 @@ def test_chat_ok(play):
     response = play.chat()
 
     assert response.status_code == 200
-    assert response.json() == {"reply": "hello"}
+    assert response.json() == {"reply": "hello", "breakthrough": False}
 
 
 def test_chat_history_saved(play, llm):
@@ -98,6 +98,7 @@ def test_present_unlocks_secret(play, llm):
     play.chat()
 
     assert response.status_code == 200
+    assert response.json()["breakthrough"] is True
     assert "Online banking transfer receipt" in llm.calls[1]["message"]
     assert SECRET in llm.calls[-1]["prompt"]
 
@@ -109,6 +110,7 @@ def test_present_twice_ok(play):
     second = play.present()
 
     assert second.status_code == 200
+    assert second.json()["breakthrough"] is False
 
 
 def test_secret_stays_locked_in_other_session(play, llm):

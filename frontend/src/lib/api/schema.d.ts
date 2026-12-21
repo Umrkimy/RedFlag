@@ -404,6 +404,11 @@ export interface components {
         ChatResponse: {
             /** Reply */
             reply: string;
+            /**
+             * Breakthrough
+             * @default false
+             */
+            breakthrough: boolean;
         };
         /** Citation */
         Citation: {
