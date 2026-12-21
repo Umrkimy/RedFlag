@@ -69,6 +69,7 @@ def board(db: Session, game: GameSession) -> BoardOut:
     options = [FlagOption(id=f.id, label=f.label) for f in key.flags + key.decoy_flags]
     return BoardOut(
         points_left=key.points - game.points_used,
+        total_points=key.points,
         finished=game.finished_at is not None,
         flags=sorted(options, key=lambda f: f.label),
         tags=[TagOut.model_validate(t) for t in tags(db, game)],

@@ -74,7 +74,7 @@ def test_board_hides_answers(player):
 
     body = player.get(f"/sessions/{session_id}/board").json()
 
-    assert body["points_left"] == 15
+    assert body["points_left"] == body["total_points"] == 15
     assert "rf_bad_grammar" in [f["id"] for f in body["flags"]]
     assert "answer" not in body["questions"][0]
     assert "evidence" not in body["flags"][0]

@@ -35,6 +35,7 @@ class SusAnswers(BaseModel):
 
 class StatusOut(BaseModel):
     pre_test: bool
+    case_finished: bool
     post_test: bool
     sus: bool
 

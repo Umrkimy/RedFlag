@@ -33,6 +33,7 @@ class QuestionOut(BaseModel):
 
 class BoardOut(BaseModel):
     points_left: int
+    total_points: int
     finished: bool
     flags: list[FlagOption]
     tags: list[TagOut]
