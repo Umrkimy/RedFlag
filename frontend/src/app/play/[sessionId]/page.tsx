@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
+import { CaseSkeleton } from "@/components/case-skeleton";
 import { ErrorText } from "@/components/error-text";
 import { EvidenceBoard } from "@/components/evidence-board";
 import { EvidenceViewer, type Evidence } from "@/components/evidence-viewer";
@@ -109,7 +110,9 @@ function Investigation({ sessionId }: { sessionId: string }) {
           <Button onClick={() => router.push(casePath + "/report")}>Submit report</Button>
         </div>
       </header>
-      <LoadFeedback {...collected} message="Loading collected evidence…" />
+      {collected.loading
+        ? <CaseSkeleton message="Loading collected evidence…" panels={3} />
+        : <LoadFeedback {...collected} message="Loading collected evidence…" />}
       {collected.data && (
         <>
           <nav aria-label="Investigation views" className="grid grid-cols-4 gap-1 lg:hidden">
@@ -121,7 +124,9 @@ function Investigation({ sessionId }: { sessionId: string }) {
           </nav>
           {tab === "Board" && (
             <>
-              <LoadFeedback {...board} message="Loading the evidence board…" />
+              {board.loading
+                ? <CaseSkeleton message="Loading the evidence board…" />
+                : <LoadFeedback {...board} message="Loading the evidence board…" />}
               {boardState && <EvidenceBoard sessionId={sessionId} board={boardState} evidence={evidence} onChange={setUpdatedBoard} />}
             </>
           )}

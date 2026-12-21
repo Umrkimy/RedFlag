@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
+import { CaseSkeleton } from "@/components/case-skeleton";
 import { ErrorText } from "@/components/error-text";
 import type { Evidence } from "@/components/evidence-viewer";
 import { LoadFeedback } from "@/components/load-feedback";
@@ -123,7 +124,9 @@ function InterviewThread({
 
   return (
     <>
-      <LoadFeedback {...history} message="Loading the interview…" />
+      {history.loading ? (
+        <div className="mt-4"><CaseSkeleton message="Loading the interview…" /></div>
+      ) : <LoadFeedback {...history} message="Loading the interview…" />}
       <div
         ref={log}
         role="log"

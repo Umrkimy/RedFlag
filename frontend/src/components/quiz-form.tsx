@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
@@ -27,9 +27,23 @@ export function QuizForm({
   const groupName = useId();
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<QuizAnswers>({});
+  const legend = useRef<HTMLLegendElement>(null);
+  const focusNextQuestion = useRef(false);
   const question = questions[index];
   const canSubmit = questions.length > 0 && questions.every(({ id }) => Boolean(answers[id]));
   const isLast = index === questions.length - 1;
+
+  useEffect(() => {
+    if (focusNextQuestion.current) {
+      legend.current?.focus();
+      focusNextQuestion.current = false;
+    }
+  }, [index]);
+
+  function moveTo(nextIndex: number) {
+    focusNextQuestion.current = true;
+    setIndex(nextIndex);
+  }
 
   if (!question) return <ErrorText>No questions are available.</ErrorText>;
 
@@ -39,7 +53,7 @@ export function QuizForm({
         onSubmit={(event) => {
           event.preventDefault();
           if (submitting) return;
-          if (!isLast && answers[question.id]) setIndex(index + 1);
+          if (!isLast && answers[question.id]) moveTo(index + 1);
           if (isLast && canSubmit) onSubmit(answers);
         }}
         className="space-y-5"
@@ -48,7 +62,7 @@ export function QuizForm({
           <span className="sr-only">Question </span>{index + 1} / {questions.length}
         </p>
         <fieldset disabled={submitting}>
-          <legend className="mb-4 text-lg font-semibold">{question.text}</legend>
+          <legend ref={legend} tabIndex={-1} className="mb-4 text-lg font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red">{question.text}</legend>
           <div className="space-y-2">
             {question.options.map((option) => (
               <label
@@ -69,7 +83,7 @@ export function QuizForm({
         </fieldset>
         <ErrorText>{error}</ErrorText>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Button variant="secondary" disabled={index === 0 || submitting} onClick={() => setIndex(index - 1)}>
+          <Button variant="secondary" disabled={index === 0 || submitting} onClick={() => moveTo(index - 1)}>
             Back
           </Button>
           <Button type="submit" loading={submitting} disabled={isLast ? !canSubmit : !answers[question.id]}>

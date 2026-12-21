@@ -1,6 +1,7 @@
 "use client";
 
 import { LogOut } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -12,6 +13,7 @@ import { apiErrorMessage } from "@/lib/api-error";
 
 export function PageShell({ username, children }: { username?: string; children: ReactNode }) {
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,14 +62,19 @@ export function PageShell({ username, children }: { username?: string; children:
           )}
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+      <motion.main
+        initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18 }}
+        className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12"
+      >
         {error && (
           <div className="mb-4">
             <ErrorText>{error}</ErrorText>
           </div>
         )}
         {children}
-      </main>
+      </motion.main>
     </div>
   );
 }

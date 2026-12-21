@@ -66,6 +66,7 @@ export default function LoginPage() {
             alt="RedFlag"
             width={88}
             height={88}
+            loading="eager"
             className="mx-auto mb-4 size-[5.5rem] object-contain"
           />
           <h1 className="text-2xl font-semibold tracking-tight">Log in to RedFlag</h1>
