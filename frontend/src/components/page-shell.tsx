@@ -1,0 +1,73 @@
+"use client";
+
+import { LogOut } from "lucide-react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
+
+import { Button } from "@/components/button";
+import { ErrorText } from "@/components/error-text";
+import { api } from "@/lib/api/client";
+import { apiErrorMessage } from "@/lib/api-error";
+
+export function PageShell({ username, children }: { username?: string; children: ReactNode }) {
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function logout() {
+    setLoggingOut(true);
+    setError(null);
+
+    try {
+      const result = await api.POST("/auth/logout");
+      if (result.response.ok || result.response.status === 401) {
+        router.replace("/login");
+        return;
+      }
+
+      setError(apiErrorMessage(result.error, "Couldn’t log out. Try again."));
+    } catch {
+      setError("Couldn’t reach RedFlag. Try logging out again.");
+    }
+
+    setLoggingOut(false);
+  }
+
+  return (
+    <div className="min-h-dvh bg-bg text-ink">
+      <header className="border-b border-line bg-paper">
+        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+          <div className="flex shrink-0 items-center gap-2">
+            <Image src="/logo.png" alt="" width={32} height={32} className="size-8 object-contain" />
+            <span className="text-lg font-bold tracking-tight">RedFlag</span>
+          </div>
+          {username !== undefined && (
+            <div className="flex min-w-0 items-center gap-1 sm:gap-3">
+              <span className="truncate text-sm text-muted" title={username}>
+                {username}
+              </span>
+              <Button
+                variant="ghost"
+                loading={loggingOut}
+                onClick={logout}
+                className="shrink-0 px-2 sm:px-4"
+              >
+                {!loggingOut && <LogOut aria-hidden="true" className="size-4" />}
+                Log out
+              </Button>
+            </div>
+          )}
+        </div>
+      </header>
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+        {error && (
+          <div className="mb-4">
+            <ErrorText>{error}</ErrorText>
+          </div>
+        )}
+        {children}
+      </main>
+    </div>
+  );
+}
