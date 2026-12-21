@@ -83,7 +83,12 @@ def test_pre_test_once_only(migrated_db):
     second = client.post("/assessment/pre-test", json={"answers": answers})
 
     assert first.status_code == 201
-    assert first.json() == {"pre_test": True, "post_test": False, "sus": False}
+    assert first.json() == {
+        "pre_test": True,
+        "case_finished": False,
+        "post_test": False,
+        "sus": False,
+    }
     assert second.status_code == 409
 
 
@@ -145,7 +150,12 @@ def test_sus_after_post_test(player):
 
     assert early.status_code == 403
     assert response.status_code == 201
-    assert response.json() == {"pre_test": True, "post_test": True, "sus": True}
+    assert response.json() == {
+        "pre_test": True,
+        "case_finished": True,
+        "post_test": True,
+        "sus": True,
+    }
 
 
 def test_sus_rejects_out_of_range(player):

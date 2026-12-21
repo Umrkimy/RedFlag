@@ -53,6 +53,7 @@ def get_result(db: Session, user: User, kind: str) -> AssessmentResult | None:
 def status(db: Session, user: User) -> StatusOut:
     return StatusOut(
         pre_test=get_result(db, user, PRE) is not None,
+        case_finished=has_finished_case(db, user),
         post_test=get_result(db, user, POST) is not None,
         sus=get_result(db, user, SUS) is not None,
     )

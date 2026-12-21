@@ -66,7 +66,11 @@ function PostTest() {
 export default function PostTestPage() {
   return (
     <GuardedPage>
-      {(_user, status) => status.post_test ? <ProgressRedirect to={status.sus ? "/done" : "/sus"} /> : <PostTest />}
+      {(_user, status) => {
+        if (status.post_test) return <ProgressRedirect to={status.sus ? "/done" : "/sus"} />;
+        if (!status.case_finished) return <ProgressRedirect to="/briefing" />;
+        return <PostTest />;
+      }}
     </GuardedPage>
   );
 }

@@ -60,7 +60,7 @@ export function EvidenceBoard({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 id="board-heading" className="text-xl font-semibold">Evidence board</h2>
         <p role="status" className="rounded-md border border-line bg-paper px-3 py-2 font-mono text-sm">
-          Investigation points: {board.points_left} / 15
+          Investigation points: {board.points_left} / {board.total_points}
         </p>
       </div>
       <p className="mb-4 text-sm text-muted">

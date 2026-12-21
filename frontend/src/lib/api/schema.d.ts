@@ -372,6 +372,8 @@ export interface components {
         BoardOut: {
             /** Points Left */
             points_left: number;
+            /** Total Points */
+            total_points: number;
             /** Finished */
             finished: boolean;
             /** Flags */
@@ -597,6 +599,8 @@ export interface components {
         StatusOut: {
             /** Pre Test */
             pre_test: boolean;
+            /** Case Finished */
+            case_finished: boolean;
             /** Post Test */
             post_test: boolean;
             /** Sus */
