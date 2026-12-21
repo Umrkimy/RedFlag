@@ -1,17 +1,21 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { BookOpen, FileStack, Users, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { Button } from "@/components/button";
 import { CaseSkeleton } from "@/components/case-skeleton";
+import { DeskWindow } from "@/components/desk/desk-window";
+import { EVIDENCE_DRAG, InterviewRoom, type Pin } from "@/components/desk/interview-room";
+import { Laptop } from "@/components/desk/laptop";
+import { Papers } from "@/components/desk/papers";
+import { Phone } from "@/components/desk/phone";
 import { ErrorText } from "@/components/error-text";
 import { EvidenceBoard } from "@/components/evidence-board";
-import { EvidenceViewer, type Evidence } from "@/components/evidence-viewer";
+import { EvidenceContent, type Evidence } from "@/components/evidence-viewer";
 import { GuardedPage } from "@/components/guarded-page";
-import { InterviewPanel } from "@/components/interview-panel";
 import { LoadFeedback } from "@/components/load-feedback";
 import { locationArt } from "@/components/location-art";
 import { Toast, type Notice } from "@/components/toast";
@@ -19,201 +23,358 @@ import { api, type Schemas } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api-error";
 import { useCaseRoutes } from "@/lib/case-routes";
 import { cn } from "@/lib/cn";
+import { phoneApps, type Spot } from "@/lib/desk-data";
 import { useApiData } from "@/lib/use-api-data";
+import { useStored } from "@/lib/use-stored";
 
 type Location = Schemas["ExploreRequest"]["location"];
-const locations = [
-  { id: "aina_phone", label: "Aina’s phone" },
-  { id: "aina_laptop", label: "Aina’s laptop" },
-  { id: "desk", label: "Aina’s desk" },
-] as const;
-const tabs = ["Explore", "Evidence", "Interview", "Board"] as const;
-type Tab = (typeof tabs)[number];
+type WindowId = "phone" | "laptop" | "papers" | "evidence" | "notebook";
 
-function readLocations(key: string): Location[] {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
-    return Array.isArray(saved) ? locations.map(({ id }) => id).filter((id) => saved.includes(id)) : [];
-  } catch {
-    return [];
-  }
+const layout: Record<WindowId, { x: number; y: number; width: string; title: string }> = {
+  phone: { x: 24, y: 128, width: "20rem", title: "Aina’s phone" },
+  laptop: { x: 200, y: 140, width: "36rem", title: "Aina’s laptop" },
+  papers: { x: 140, y: 170, width: "34rem", title: "Papers on Aina’s desk" },
+  evidence: { x: 380, y: 120, width: "26rem", title: "Evidence" },
+  notebook: { x: 300, y: 200, width: "24rem", title: "Notebook" },
+};
+
+const props: { id: "phone" | "laptop" | "papers"; label: string; art: keyof typeof locationArt }[] = [
+  { id: "phone", label: "Phone", art: "aina_phone" },
+  { id: "laptop", label: "Laptop", art: "aina_laptop" },
+  { id: "papers", label: "Papers", art: "desk" },
+];
+
+function subscribeWide(callback: () => void) {
+  const query = window.matchMedia("(min-width: 1024px)");
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+}
+
+function useWide() {
+  return useSyncExternalStore(subscribeWide, () => window.matchMedia("(min-width: 1024px)").matches, () => true);
 }
 
 function Investigation({ sessionId }: { sessionId: string }) {
   const router = useRouter();
   const { casePath, redirectFor } = useCaseRoutes(sessionId);
-  const storageKey = "redflag_searched_" + sessionId;
+  const wide = useWide();
+  const reduceMotion = useReducedMotion();
+  const desk = useRef<HTMLDivElement>(null);
+  const key = (name: string) => `redflag_${name}_${sessionId}`;
+
   const loadEvidence = useCallback((signal: AbortSignal) => api.GET("/sessions/{session_id}/evidence", {
-    params: { path: { session_id: sessionId } },
-    signal,
+    params: { path: { session_id: sessionId } }, signal,
   }), [sessionId]);
   const collected = useApiData(loadEvidence, "Couldn’t load the evidence. Try again.");
   const loadBoard = useCallback((signal: AbortSignal) => api.GET("/sessions/{session_id}/board", {
-    params: { path: { session_id: sessionId } },
-    signal,
+    params: { path: { session_id: sessionId } }, signal,
   }), [sessionId]);
   const board = useApiData(loadBoard, "Couldn’t load the evidence board. Try again.");
   const [updatedBoard, setUpdatedBoard] = useState<Schemas["BoardOut"] | null>(null);
   const boardState = updatedBoard ?? board.data;
-  const [searched, setSearched] = useState(() => readLocations(storageKey));
+
   const [discoveries, setDiscoveries] = useState<Evidence[]>([]);
-  const [batch, setBatch] = useState<string[]>([]);
+  const [openedApps, setOpenedApps] = useStored<Spot[]>(key("apps"), []);
+  const [read, setRead] = useStored<string[]>(key("read"), []);
+  const [laptopCode, setLaptopCode] = useStored<string | null>(key("laptop"), null);
+  const [pins, setPins] = useStored<Pin[]>(key("pins"), []);
+  const [theory, setTheory] = useStored<string>(key("theory"), "");
+  const [windows, setWindows] = useState<Partial<Record<WindowId, number>>>({});
+  const [topZ, setTopZ] = useState(10);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [searching, setSearching] = useState<Location | null>(null);
+  const [trayOpen, setTrayOpen] = useState(true);
+  const [roomOpen, setRoomOpen] = useState(false);
+  const [showBoard, setShowBoard] = useState(false);
+  const [loadingSpot, setLoadingSpot] = useState<Spot | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("Explore");
-  const reduceMotion = useReducedMotion();
   const [notice, setNotice] = useState<Notice | null>(null);
   const clearNotice = useCallback(() => setNotice(null), []);
   const notify = useCallback((text: string, tone?: Notice["tone"]) => setNotice({ id: Date.now(), text, tone }), []);
+
   const evidence = [...new Map([...(collected.data ?? []), ...discoveries].map((item) => [item.id, item])).values()];
-  const selected = evidence.find((item) => item.id === selectedId) ?? evidence[0];
+  const selected = evidence.find(({ id }) => id === selectedId);
 
   useEffect(() => {
     if (collected.status === 409 || boardState?.finished) router.replace(casePath + "/result");
   }, [boardState?.finished, casePath, collected.status, router]);
 
-  async function explore(location: Location) {
-    setSearching(location);
+  function focusWindow(id: WindowId) {
+    setTopZ((z) => z + 1);
+    setWindows((previous) => ({ ...previous, [id]: topZ + 1 }));
+  }
+
+  function closeWindow(id: WindowId) {
+    setWindows((previous) => {
+      const next = { ...previous };
+      delete next[id];
+      return next;
+    });
+  }
+
+  async function explore(location: Location, spot?: Spot, code?: string): Promise<boolean> {
     setError(null);
     try {
       const result = await api.POST("/sessions/{session_id}/explore", {
         params: { path: { session_id: sessionId } },
-        body: { location },
+        body: { location, spot, code },
       });
       if (result.data) {
-        const nextSearched = [...new Set([...searched, location])];
-        setSearched(nextSearched);
-        try {
-          localStorage.setItem(storageKey, JSON.stringify(nextSearched));
-        } catch {
-          // Keep the search state for this visit if storage is disabled.
-        }
-        const items = result.data;
         const known = new Set(evidence.map(({ id }) => id));
-        const freshIds = items.filter(({ id }) => !known.has(id)).map(({ id }) => id);
-        const fresh = freshIds.length;
-        setBatch(freshIds);
-        const place = locations.find(({ id }) => id === location)?.label ?? "this location";
-        notify(fresh ? `Found ${fresh} new ${fresh === 1 ? "item" : "items"} on ${place}` : `Nothing new on ${place}`);
-        setDiscoveries((previous) => [...new Map([...previous, ...items].map((item) => [item.id, item])).values()]);
-      } else if (!redirectFor(result.response, result.error)) {
-        setError(apiErrorMessage(result.error, "Couldn’t search this location. Try again."));
+        const fresh = result.data.filter(({ id }) => !known.has(id));
+        setDiscoveries((previous) => [...previous, ...fresh]);
+        if (fresh.length === 1) notify("New evidence: " + fresh[0].title);
+        else if (fresh.length > 1) notify(`${fresh.length} new pieces of evidence`);
+        return true;
       }
+      if (result.response.status === 403) return false;
+      if (!redirectFor(result.response, result.error)) setError(apiErrorMessage(result.error, "Couldn’t search there. Try again."));
     } catch {
       setError("Couldn’t reach RedFlag. Try again.");
-    } finally {
-      setSearching(null);
+    }
+    return false;
+  }
+
+  async function openApp(spot: Spot) {
+    if (openedApps.includes(spot)) return;
+    setLoadingSpot(spot);
+    if (await explore("aina_phone", spot)) setOpenedApps((previous) => [...new Set([...previous, spot])]);
+    setLoadingSpot(null);
+  }
+
+  function openProp(id: "phone" | "laptop" | "papers") {
+    focusWindow(id);
+    if (id === "papers" && !openedApps.includes("papers")) {
+      void explore("desk").then((ok) => { if (ok) setOpenedApps((previous) => [...new Set([...previous, "papers" as Spot])]); });
     }
   }
+
+  async function unlock(code: string) {
+    const ok = await explore("aina_laptop", undefined, code);
+    if (ok) {
+      setLaptopCode(code);
+      notify("Laptop unlocked");
+    }
+    return ok;
+  }
+
+  function markRead(item: Evidence) {
+    setRead((previous) => (previous.includes(item.id) ? previous : [...previous, item.id]));
+  }
+
+  function showEvidence(item: Evidence) {
+    setSelectedId(item.id);
+    markRead(item);
+    focusWindow("evidence");
+  }
+
+  function pin(next: Pin) {
+    setPins((previous) => [...previous, next]);
+    notify("Pinned to your notebook");
+  }
+
+  const appsLeft = phoneApps.filter(({ spot }) => !openedApps.includes(spot)).length;
+  const status: Record<string, string> = {
+    phone: appsLeft ? `${appsLeft} apps not opened` : "All apps checked",
+    laptop: laptopCode ? "Unlocked" : "Locked",
+    papers: openedApps.includes("papers") ? "Searched" : "Not searched",
+  };
+
+  const windowBody: Record<WindowId, () => ReactNode> = {
+    phone: () => (
+      <div className="bg-[#15171b] p-4">
+        <Phone evidence={evidence} opened={openedApps} read={read} loadingSpot={loadingSpot} onOpenApp={(spot) => void openApp(spot)} onRead={markRead} />
+      </div>
+    ),
+    laptop: () => (
+      <div className="bg-[#15171b] p-4">
+        <Laptop unlocked={Boolean(laptopCode)} evidence={evidence} read={read} onUnlock={unlock} onRead={markRead} />
+      </div>
+    ),
+    papers: () => <Papers evidence={evidence} read={read} onRead={markRead} />,
+    evidence: () => (
+      <div className="paper bg-paper p-4">
+        {selected ? (
+          <>
+            <h3 className="mb-3 font-serif text-lg font-semibold">{selected.title}</h3>
+            <EvidenceContent evidence={selected} />
+          </>
+        ) : <p className="text-sm text-muted">Pick something from your evidence list.</p>}
+      </div>
+    ),
+    notebook: () => (
+      <div className="paper space-y-4 bg-[repeating-linear-gradient(#f7f2e7_0_27px,#d9cfb8_27px_28px)] p-4">
+        <section>
+          <h3 className="font-serif text-lg font-semibold">Pinned statements</h3>
+          {pins.length === 0 && <p className="text-sm text-muted">Pin what people say in interviews to compare their stories.</p>}
+          <ul className="mt-2 space-y-2">
+            {pins.map((entry, index) => (
+              <li key={index} className="flex items-start gap-2 text-sm">
+                <p className="flex-1"><span className="font-semibold">{entry.who}:</span> “{entry.text}”</p>
+                <button
+                  type="button"
+                  aria-label={"Remove pin from " + entry.who}
+                  onClick={() => setPins((previous) => previous.filter((_, i) => i !== index))}
+                  className="grid size-8 shrink-0 place-items-center rounded-sm hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-red"
+                >
+                  <X aria-hidden="true" className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <label htmlFor="theory" className="font-serif text-lg font-semibold">My theory</label>
+          <textarea
+            id="theory"
+            rows={4}
+            value={theory}
+            onChange={(event) => setTheory(event.target.value)}
+            placeholder="Who is lying? What doesn’t add up?"
+            className="mt-1 w-full resize-y rounded-sm border border-line bg-white/60 p-2 text-sm focus-visible:outline-2 focus-visible:outline-red"
+          />
+        </section>
+      </div>
+    ),
+  };
+
+  const openIds = (Object.keys(windows) as WindowId[]).sort((a, b) => (windows[a] ?? 0) - (windows[b] ?? 0));
 
   return (
     <section className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl tracking-tight">The Nexora job</h1>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" aria-pressed={tab === "Board"} onClick={() => setTab(tab === "Board" ? "Explore" : "Board")}>
-            {tab === "Board" ? "Back to investigation" : "Evidence board"}
+          <Button variant="secondary" aria-pressed={trayOpen} onClick={() => setTrayOpen(!trayOpen)}>
+            <FileStack aria-hidden="true" className="size-4" /> Evidence <span className="font-mono tabular">{evidence.length}</span>
+          </Button>
+          <Button variant="secondary" aria-pressed={roomOpen} onClick={() => setRoomOpen(!roomOpen)}>
+            <Users aria-hidden="true" className="size-4" /> Interview
+          </Button>
+          <Button variant="secondary" aria-pressed={"notebook" in windows} onClick={() => ("notebook" in windows ? closeWindow("notebook") : focusWindow("notebook"))}>
+            <BookOpen aria-hidden="true" className="size-4" /> Notebook
+          </Button>
+          <Button variant="secondary" aria-pressed={showBoard} onClick={() => setShowBoard(!showBoard)}>
+            {showBoard ? "Back to the desk" : "Evidence board"}
           </Button>
           <Button onClick={() => router.push(casePath + "/report")}>Submit report</Button>
         </div>
       </header>
-      {collected.loading
-        ? <CaseSkeleton message="Loading collected evidence…" panels={3} />
-        : <LoadFeedback {...collected} message="Loading collected evidence…" />}
-      {collected.data && (
+      {collected.loading ? <CaseSkeleton message="Loading collected evidence…" panels={3} /> : <LoadFeedback {...collected} message="Loading collected evidence…" />}
+      <ErrorText>{error}</ErrorText>
+      {collected.data && showBoard && (
         <>
-          <nav aria-label="Investigation views" className="grid grid-cols-4 gap-1 lg:hidden">
-            {tabs.map((view) => (
-              <Button key={view} className="px-1" variant={tab === view ? "primary" : "secondary"} aria-pressed={tab === view} onClick={() => setTab(view)}>
-                {view}
-              </Button>
-            ))}
-          </nav>
-          {tab === "Board" && (
-            <>
-              {board.loading
-                ? <CaseSkeleton message="Loading the evidence board…" />
-                : <LoadFeedback {...board} message="Loading the evidence board…" />}
-              {boardState && <EvidenceBoard sessionId={sessionId} board={boardState} evidence={evidence} onChange={setUpdatedBoard} />}
-            </>
-          )}
-          <div className={cn("grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1.3fr)]", tab === "Board" && "hidden")}>
-            <div className={cn("min-w-0 space-y-5 lg:block", tab !== "Explore" && "hidden")}>
-              <h2 className="text-xl">Search Aina’s things</h2>
-              <ul className="grid grid-cols-3 gap-2 lg:grid-cols-1">
-                {locations.map(({ id, label }) => {
-                  const Art = locationArt[id];
-                  const done = searched.includes(id);
-                  return (
-                    <li key={id}>
-                      <button
-                        type="button"
-                        disabled={searching !== null}
-                        aria-busy={searching === id || undefined}
-                        onClick={() => void explore(id)}
-                        className="group flex w-full flex-col items-center gap-1 rounded-sm border border-line/60 bg-[#1b1e24] p-2 text-center transition-colors hover:border-lamp/60 hover:bg-[#23272e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red disabled:cursor-wait lg:flex-row lg:gap-3 lg:text-left"
-                      >
-                        <span className={cn("block h-16 w-24 shrink-0 transition-transform duration-300 ease-out group-hover:-translate-y-0.5 lg:h-14 lg:w-20", searching === id && "motion-safe:animate-pulse")}>
-                          <Art />
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block text-sm font-semibold">{label}</span>
-                          <span className="flex items-center justify-center gap-1 text-xs text-muted lg:justify-start">
-                            {searching === id ? "Searching…" : done ? <><Check aria-hidden="true" className="size-3.5 text-[#7fbf95]" /> Searched</> : "Not searched"}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              <ErrorText>{error}</ErrorText>
-              <div>
-                <h2 className="flex items-baseline justify-between text-xl">
-                  Evidence
-                  <span className="font-mono text-sm font-normal text-muted tabular">{evidence.length} found</span>
-                </h2>
-                {evidence.length === 0 && <p className="mt-2 text-sm text-muted">Search a location to find evidence.</p>}
-                <ul className="mt-3 space-y-1.5">
+          {board.loading ? <CaseSkeleton message="Loading the evidence board…" /> : <LoadFeedback {...board} message="Loading the evidence board…" />}
+          {boardState && <EvidenceBoard sessionId={sessionId} board={boardState} evidence={evidence} onChange={setUpdatedBoard} />}
+        </>
+      )}
+      {collected.data && (
+        <div className={cn("flex flex-col gap-3 lg:flex-row lg:items-stretch", showBoard && "hidden")}>
+          <AnimatePresence initial={false}>
+            {trayOpen && (
+              <motion.aside
+                key="tray"
+                aria-label="Evidence collected"
+                initial={reduceMotion ? false : { opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
+                className="shrink-0 rounded-md border border-line/70 bg-[#181a1f] p-3 lg:w-60"
+              >
+                <h2 className="text-lg">Evidence</h2>
+                <p className="mb-3 text-xs text-muted">Drag a card onto a character to show it to them.</p>
+                {evidence.length === 0 && <p className="text-sm text-muted">Search Aina’s things on the desk.</p>}
+                <ul className="space-y-1.5">
                   <AnimatePresence initial={false}>
-                    {evidence.map((item, index) => {
-                      const active = selected?.id === item.id;
-                      const order = batch.indexOf(item.id);
-                      return (
-                        <motion.li
-                          key={item.id}
-                          initial={reduceMotion ? false : { opacity: 0, x: -14, rotate: -1 }}
-                          animate={{ opacity: 1, x: 0, rotate: 0 }}
-                          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1], delay: order >= 0 ? order * 0.14 : 0 }}
+                    {evidence.map((item, index) => (
+                      <motion.li key={item.id} initial={reduceMotion ? false : { opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}>
+                        <button
+                          type="button"
+                          draggable
+                          onDragStart={(event) => {
+                            event.dataTransfer.setData(EVIDENCE_DRAG, item.id);
+                            event.dataTransfer.effectAllowed = "copy";
+                          }}
+                          onClick={() => showEvidence(item)}
+                          className={cn(
+                            "paper flex min-h-11 w-full cursor-grab items-center gap-2 rounded-sm bg-paper px-2.5 py-2 text-left text-sm shadow-card transition-transform duration-200 ease-out hover:translate-x-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red active:cursor-grabbing",
+                            selectedId === item.id && "evidence" in windows && "ring-2 ring-red",
+                          )}
                         >
-                          <button
-                            type="button"
-                            aria-pressed={active}
-                            onClick={() => { setSelectedId(item.id); setTab("Evidence"); }}
-                            className={cn(
-                              "paper flex min-h-11 w-full items-center gap-2 rounded-sm bg-paper px-3 py-2 text-left text-sm shadow-card transition-transform duration-200 ease-out hover:translate-x-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red",
-                              active && "translate-x-1 ring-2 ring-red",
-                            )}
-                          >
-                            <span className="font-mono text-xs text-muted tabular">{String(index + 1).padStart(2, "0")}</span>
-                            <span className="min-w-0 truncate">{item.title}</span>
-                          </button>
-                        </motion.li>
-                      );
-                    })}
+                          <span className="font-mono text-xs text-muted tabular">{String(index + 1).padStart(2, "0")}</span>
+                          <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                          {!read.includes(item.id) && <span className="size-2 shrink-0 rounded-full bg-red"><span className="sr-only">Not read</span></span>}
+                        </button>
+                      </motion.li>
+                    ))}
                   </AnimatePresence>
                 </ul>
-              </div>
-            </div>
-            <div className={cn("min-w-0 lg:block", tab !== "Evidence" && "hidden")}>
-              <EvidenceViewer evidence={selected} />
-            </div>
-            <div className={cn("min-w-0 lg:block", tab !== "Interview" && "hidden")}>
-              <InterviewPanel sessionId={sessionId} evidence={evidence} onNotice={notify} />
+              </motion.aside>
+            )}
+          </AnimatePresence>
+          <div
+            ref={desk}
+            className="desk-wood relative min-w-0 flex-1 overflow-hidden rounded-md p-4 lg:min-h-[46rem]"
+          >
+            <ul aria-label="Aina’s things" className="relative z-0 flex flex-wrap gap-3">
+              {props.map(({ id, label, art }) => {
+                const Art = locationArt[art];
+                return (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      onClick={() => openProp(id)}
+                      aria-pressed={id in windows}
+                      className="group flex w-36 flex-col items-center rounded-sm p-2 text-center transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red aria-pressed:bg-white/5"
+                    >
+                      <span className="block h-20 w-32 transition-transform duration-300 ease-out group-hover:-translate-y-1"><Art /></span>
+                      <span className="text-sm font-semibold">{label}</span>
+                      <span className="text-xs text-muted">{status[id]}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {openIds.length === 0 && (
+              <p className="pointer-events-none absolute inset-x-0 top-1/2 hidden text-center font-serif text-lg text-muted/70 lg:block">
+                Pick up Aina’s phone, laptop or papers to start.
+              </p>
+            )}
+            <div className={cn(!wide && "mt-4 space-y-4")}>
+              <AnimatePresence>
+                {openIds.map((id) => (
+                  <DeskWindow
+                    key={id}
+                    title={layout[id].title}
+                    x={layout[id].x}
+                    y={layout[id].y}
+                    width={layout[id].width}
+                    z={windows[id] ?? 1}
+                    desk={desk}
+                    free={wide}
+                    onFocus={() => { if (windows[id] !== topZ) focusWindow(id); }}
+                    onClose={() => closeWindow(id)}
+                  >
+                    {windowBody[id]()}
+                  </DeskWindow>
+                ))}
+              </AnimatePresence>
             </div>
           </div>
-        </>
+          <AnimatePresence initial={false}>
+            {roomOpen && (
+              <motion.aside
+                key="room"
+                aria-label="Interview room"
+                initial={reduceMotion ? false : { opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
+                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                className="relative shrink-0 rounded-md border border-line/70 bg-[#181a1f] lg:w-[25rem]"
+              >
+                <InterviewRoom sessionId={sessionId} evidence={evidence} pins={pins} onPin={pin} onNotice={notify} />
+              </motion.aside>
+            )}
+          </AnimatePresence>
+        </div>
       )}
       <Toast notice={notice} onDone={clearNotice} />
     </section>
@@ -222,5 +383,5 @@ function Investigation({ sessionId }: { sessionId: string }) {
 
 export default function InvestigationPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
-  return <GuardedPage>{() => <Investigation key={sessionId} sessionId={sessionId} />}</GuardedPage>;
+  return <GuardedPage wide>{() => <Investigation key={sessionId} sessionId={sessionId} />}</GuardedPage>;
 }

@@ -70,7 +70,10 @@ def create_session(req: SessionCreate, user: CurrentUser, db: DbSession):
 
 @router.post("/sessions/{session_id}/explore", response_model=list[EvidenceOut])
 def explore(req: ExploreRequest, current: ActiveGame, db: DbSession):
-    return game.explore(db, current, req.location)
+    try:
+        return game.explore(db, current, req.location, req.spot, req.code)
+    except game.LockedError:
+        raise HTTPException(status_code=403, detail="Locked") from None
 
 
 @router.get("/sessions/{session_id}/evidence", response_model=list[EvidenceOut])

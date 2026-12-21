@@ -1,12 +1,11 @@
-import { Camera, FileText, LockKeyhole, MessageSquare, ReceiptText, Smartphone } from "lucide-react";
+import { Camera, FileText, LockKeyhole, ReceiptText, Smartphone } from "lucide-react";
 
-import { Card } from "@/components/card";
 import type { Schemas } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 
 export type Evidence = Schemas["EvidenceOut"];
 
-function EvidenceContent({ evidence }: { evidence: Evidence }) {
+export function EvidenceContent({ evidence }: { evidence: Evidence }) {
   const { title, kind, content } = evidence;
   switch (kind) {
     case "chat":
@@ -76,18 +75,4 @@ function EvidenceContent({ evidence }: { evidence: Evidence }) {
     default:
       return <pre className="whitespace-pre-wrap break-words rounded-md border border-line bg-soft p-4">{content}</pre>;
   }
-}
-
-export function EvidenceViewer({ evidence }: { evidence?: Evidence }) {
-  return (
-    <Card className="h-full min-w-0 p-4 sm:p-5">
-      <div className="mb-4 flex items-center gap-2">
-        <MessageSquare aria-hidden="true" className="size-4 shrink-0 text-muted" />
-        <h2 className="text-lg font-semibold">{evidence?.title ?? "Evidence"}</h2>
-      </div>
-      {evidence ? <EvidenceContent evidence={evidence} /> : (
-        <p className="text-sm text-muted">Search a location and select an item to inspect it.</p>
-      )}
-    </Card>
-  );
 }

@@ -475,6 +475,11 @@ export interface components {
              * @enum {string}
              */
             kind: "chat" | "sms" | "post" | "receipt" | "document" | "web";
+            /**
+             * Spot
+             * @enum {string}
+             */
+            spot: "instagram" | "whatsapp" | "telegram" | "gallery" | "messages" | "bank" | "browser" | "mail" | "files" | "papers";
             /** Content */
             content: string;
         };
@@ -485,6 +490,10 @@ export interface components {
              * @enum {string}
              */
             location: "aina_phone" | "aina_laptop" | "desk";
+            /** Spot */
+            spot?: ("instagram" | "whatsapp" | "telegram" | "gallery" | "messages" | "bank" | "browser" | "mail" | "files" | "papers") | null;
+            /** Code */
+            code?: string | null;
         };
         /** FlagOption */
         FlagOption: {

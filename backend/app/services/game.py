@@ -1,3 +1,4 @@
+import hmac
 import uuid
 
 from sqlalchemy import select
@@ -18,6 +19,10 @@ class EvidenceNotCollectedError(Exception):
     pass
 
 
+class LockedError(Exception):
+    pass
+
+
 def collected_ids(db: Session, session_id: uuid.UUID) -> set[str]:
     query = select(CollectedEvidence.evidence_id).where(
         CollectedEvidence.session_id == session_id
@@ -25,8 +30,23 @@ def collected_ids(db: Session, session_id: uuid.UUID) -> set[str]:
     return set(db.scalars(query))
 
 
-def explore(db: Session, game: GameSession, location: str) -> list[Evidence]:
-    found = [e for e in load_evidence(game.case_id).items if e.location == location]
+def explore(
+    db: Session,
+    game: GameSession,
+    location: str,
+    spot: str | None = None,
+    code: str | None = None,
+) -> list[Evidence]:
+    catalogue = load_evidence(game.case_id)
+    lock = catalogue.locks.get(location)
+    if lock and not hmac.compare_digest((code or "").encode(), lock.encode()):
+        raise LockedError(location)
+
+    found = [
+        e
+        for e in catalogue.items
+        if e.location == location and (spot is None or e.spot == spot)
+    ]
     already = collected_ids(db, game.id)
 
     for item in found:

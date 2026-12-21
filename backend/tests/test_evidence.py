@@ -31,9 +31,7 @@ def test_truth_sheet_references_exist(case_id):
 def test_duplicate_evidence_id(tmp_path, monkeypatch):
     folder = tmp_path / "case1"
     folder.mkdir()
-    item = (
-        "  - {id: ev_a, title: A, kind: sms, location: desk, content: x, purpose: y}\n"
-    )
+    item = "  - {id: ev_a, title: A, kind: sms, location: desk, spot: papers, content: x, purpose: y}\n"
     (folder / "evidence.yaml").write_text("items:\n" + item + item)
     monkeypatch.setattr(truth_sheet, "CASES_DIR", tmp_path)
 

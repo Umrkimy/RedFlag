@@ -4,6 +4,7 @@ from app.services import truth_sheet
 from app.services.answer_key import load_answer_key
 from app.services.board import score
 from app.services.evidence import load_evidence
+from tests.conftest import LAPTOP_PIN
 
 CASES = [p.name for p in truth_sheet.CASES_DIR.iterdir() if p.is_dir()]
 LOCATIONS = ["aina_phone", "aina_laptop", "desk"]
@@ -12,7 +13,8 @@ LOCATIONS = ["aina_phone", "aina_laptop", "desk"]
 def collect_all(client):
     session_id = client.post("/sessions", json={"case_id": "case1"}).json()["id"]
     for location in LOCATIONS:
-        client.post(f"/sessions/{session_id}/explore", json={"location": location})
+        body = {"location": location, "code": LAPTOP_PIN}
+        client.post(f"/sessions/{session_id}/explore", json=body)
     return session_id
 
 

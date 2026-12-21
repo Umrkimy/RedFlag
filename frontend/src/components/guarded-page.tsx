@@ -10,14 +10,15 @@ import { useGuard } from "@/lib/use-guard";
 
 type GuardedPageProps = {
   needPreTest?: boolean;
+  wide?: boolean;
   children: (user: Schemas["UserOut"], status: Schemas["StatusOut"]) => ReactNode;
 };
 
-export function GuardedPage({ children, needPreTest }: GuardedPageProps) {
+export function GuardedPage({ children, needPreTest, wide }: GuardedPageProps) {
   const { user, status, loading, error, retry } = useGuard({ needPreTest });
 
   return (
-    <PageShell username={user?.username}>
+    <PageShell username={user?.username} wide={wide}>
       {loading && <p role="status" className="text-muted">Checking your progress…</p>}
       {error && (
         <div className="space-y-4">
