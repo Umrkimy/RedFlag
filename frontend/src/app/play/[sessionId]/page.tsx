@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { ErrorText } from "@/components/error-text";
+import { EvidenceBoard } from "@/components/evidence-board";
 import { EvidenceViewer, type Evidence } from "@/components/evidence-viewer";
 import { GuardedPage } from "@/components/guarded-page";
 import { InterviewPanel } from "@/components/interview-panel";
@@ -24,7 +25,7 @@ const locations = [
   { id: "aina_laptop", label: "Aina’s laptop", Icon: Laptop },
   { id: "desk", label: "Aina’s desk", Icon: Archive },
 ] as const;
-const tabs = ["Explore", "Evidence", "Interview"] as const;
+const tabs = ["Explore", "Evidence", "Interview", "Board"] as const;
 type Tab = (typeof tabs)[number];
 
 function readLocations(key: string): Location[] {
@@ -45,6 +46,13 @@ function Investigation({ sessionId }: { sessionId: string }) {
     signal,
   }), [sessionId]);
   const collected = useApiData(loadEvidence, "Couldn’t load the evidence. Try again.");
+  const loadBoard = useCallback((signal: AbortSignal) => api.GET("/sessions/{session_id}/board", {
+    params: { path: { session_id: sessionId } },
+    signal,
+  }), [sessionId]);
+  const board = useApiData(loadBoard, "Couldn’t load the evidence board. Try again.");
+  const [updatedBoard, setUpdatedBoard] = useState<Schemas["BoardOut"] | null>(null);
+  const boardState = updatedBoard ?? board.data;
   const [searched, setSearched] = useState(() => readLocations(storageKey));
   const [discoveries, setDiscoveries] = useState<Evidence[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -56,8 +64,8 @@ function Investigation({ sessionId }: { sessionId: string }) {
   const selected = evidence.find((item) => item.id === selectedId) ?? evidence[0];
 
   useEffect(() => {
-    if (collected.status === 409) router.replace(casePath + "/result");
-  }, [casePath, collected.status, router]);
+    if (collected.status === 409 || boardState?.finished) router.replace(casePath + "/result");
+  }, [boardState?.finished, casePath, collected.status, router]);
 
   async function explore(location: Location) {
     setSearching(location);
@@ -95,21 +103,29 @@ function Investigation({ sessionId }: { sessionId: string }) {
           <h1 className="text-2xl font-semibold">Job scam investigation</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" disabled>Evidence board</Button>
-          <Button disabled>Submit report</Button>
+          <Button variant="secondary" aria-pressed={tab === "Board"} onClick={() => setTab(tab === "Board" ? "Explore" : "Board")}>
+            {tab === "Board" ? "Back to investigation" : "Evidence board"}
+          </Button>
+          <Button onClick={() => router.push(casePath + "/report")}>Submit report</Button>
         </div>
       </header>
       <LoadFeedback {...collected} message="Loading collected evidence…" />
       {collected.data && (
         <>
-          <nav aria-label="Investigation views" className="grid grid-cols-3 gap-2 lg:hidden">
+          <nav aria-label="Investigation views" className="grid grid-cols-4 gap-1 lg:hidden">
             {tabs.map((view) => (
-              <Button key={view} variant={tab === view ? "primary" : "secondary"} aria-pressed={tab === view} onClick={() => setTab(view)}>
+              <Button key={view} className="px-1" variant={tab === view ? "primary" : "secondary"} aria-pressed={tab === view} onClick={() => setTab(view)}>
                 {view}
               </Button>
             ))}
           </nav>
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1.3fr)]">
+          {tab === "Board" && (
+            <>
+              <LoadFeedback {...board} message="Loading the evidence board…" />
+              {boardState && <EvidenceBoard sessionId={sessionId} board={boardState} evidence={evidence} onChange={setUpdatedBoard} />}
+            </>
+          )}
+          <div className={cn("grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1.3fr)]", tab === "Board" && "hidden")}>
             <Card className={cn("min-w-0 space-y-4 p-4 sm:p-5 lg:block", tab !== "Explore" && "hidden")}>
               <h2 className="text-lg font-semibold">Locations</h2>
               <div className="space-y-2">

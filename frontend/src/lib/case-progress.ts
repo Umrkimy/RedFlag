@@ -19,3 +19,15 @@ export function saveCase(username: string, sessionId: string) {
     // The current case can still be played with storage disabled.
   }
 }
+
+export function clearCase(sessionId: string) {
+  try {
+    if (localStorage.getItem(caseSessionKey) === sessionId) {
+      localStorage.removeItem(caseSessionKey);
+      localStorage.removeItem(caseOwnerKey);
+    }
+    localStorage.removeItem("redflag_searched_" + sessionId);
+  } catch {
+    // A submitted case is locked by the server even if storage is unavailable.
+  }
+}
