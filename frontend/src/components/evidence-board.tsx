@@ -1,11 +1,10 @@
 "use client";
 
-import { Pin, X } from "lucide-react";
+import { X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 
 import { Button } from "@/components/button";
-import { Card } from "@/components/card";
 import { ErrorText } from "@/components/error-text";
 import type { Evidence } from "@/components/evidence-viewer";
 import { api, type Schemas } from "@/lib/api/client";
@@ -56,87 +55,93 @@ export function EvidenceBoard({
   }
 
   return (
-    <section aria-labelledby="board-heading" className="rounded-lg border border-line bg-soft p-4 sm:p-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="board-heading" className="text-xl font-semibold">Evidence board</h2>
-        <p role="status" className="rounded-md border border-line bg-paper px-3 py-2 font-mono text-sm">
-          Investigation points: {board.points_left} / {board.total_points}
+    <section aria-labelledby="board-heading" className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="board-heading" className="text-2xl">Evidence board</h2>
+          <p className="mt-1 max-w-[70ch] text-sm text-muted">
+            Each tag costs one investigation point. Wrong tags cost two points from your score.
+            Removing a tag does not refund the investigation point.
+          </p>
+        </div>
+        <p role="status" className="paper rounded-sm bg-paper px-3 py-2 font-mono text-sm shadow-card tabular">
+          <span className="text-2xl font-medium">{board.points_left}</span> / {board.total_points} points left
         </p>
       </div>
-      <p className="mb-4 text-sm text-muted">
-        Each tag costs one investigation point. Wrong tags cost two points from your score.
-        Removing a tag does not refund the investigation point.
-      </p>
       <ErrorText>{error}</ErrorText>
-      {evidence.length === 0 && <p className="text-muted">Search a location to add evidence to the board.</p>}
-      <ul className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {evidence.map((item, index) => {
-          const tagged = board.tags.filter((tag) => tag.evidence_id === item.id);
-          const available = board.flags.filter((flag) => !tagged.some((tag) => tag.flag_id === flag.id));
-          const editing = item.id === editingId;
-          return (
-            <li key={item.id} className="min-w-0">
-              <Card className={cn("h-full space-y-3 p-4 sm:p-5", ["md:-rotate-1", "md:rotate-1", ""][index % 3])}>
-                <div className="flex items-start gap-2">
-                  <Pin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-red" />
+      <div className="cork rounded-sm p-5 sm:p-8">
+        {evidence.length === 0 && <p className="paper w-fit rounded-sm bg-paper px-4 py-3 shadow-card">Search a location to add evidence to the board.</p>}
+        <ul className="grid gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
+          {evidence.map((item, index) => {
+            const tagged = board.tags.filter((tag) => tag.evidence_id === item.id);
+            const available = board.flags.filter((flag) => !tagged.some((tag) => tag.flag_id === flag.id));
+            const editing = item.id === editingId;
+            return (
+              <li key={item.id} className={cn("relative min-w-0", editing && "z-10")}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="absolute -top-2.5 left-1/2 z-10 size-6 -translate-x-1/2 drop-shadow">
+                  <circle cx="12" cy="10" r="7" fill="#c3302a" />
+                  <circle cx="9.5" cy="7.5" r="2.2" fill="#fff" opacity="0.45" />
+                </svg>
+                <div className={cn("paper h-full space-y-3 bg-paper p-4 pt-5 shadow-lifted sm:p-5 sm:pt-6", ["md:-rotate-1", "md:rotate-[0.7deg]", "md:-rotate-[0.4deg]"][index % 3])}>
                   <h3 className="font-semibold">{item.title}</h3>
-                </div>
-                <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm text-muted">{item.content}</p>
-                {tagged.length > 0 && (
-                  <ul className="flex flex-wrap gap-2">
-                    {tagged.map(({ flag_id }) => {
-                      const label = board.flags.find(({ id }) => id === flag_id)?.label ?? flag_id;
-                      return (
-                        <motion.li
-                          key={flag_id}
-                          initial={reduceMotion ? false : { opacity: 0, scale: 0.95 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          className="inline-flex items-center gap-1 rounded-sm bg-note px-2 py-1 text-sm text-note-ink shadow-card"
-                        >
-                          <span>{label}</span>
-                          <button
-                            type="button"
-                            aria-label={"Remove " + label + " from " + item.title}
-                            disabled={busy}
-                            className="grid size-8 shrink-0 place-items-center rounded focus-visible:outline-2 focus-visible:outline-red"
-                            onClick={() => void updateTag(item.id, flag_id, true)}
+                  <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm text-muted">{item.content}</p>
+                  {tagged.length > 0 && (
+                    <ul className="flex flex-wrap gap-2">
+                      {tagged.map(({ flag_id }, tagIndex) => {
+                        const label = board.flags.find(({ id }) => id === flag_id)?.label ?? flag_id;
+                        return (
+                          <motion.li
+                            key={flag_id}
+                            initial={reduceMotion ? false : { opacity: 0, y: -18, scale: 1.12, rotate: -6 }}
+                            animate={{ opacity: 1, y: 0, scale: 1, rotate: tagIndex % 2 ? 1.5 : -1.5 }}
+                            transition={{ type: "spring", stiffness: 420, damping: 22 }}
+                            className="inline-flex items-center gap-1 bg-note py-1 pr-1 pl-2.5 text-sm font-medium text-note-ink shadow-card"
                           >
-                            <X aria-hidden="true" className="size-4" />
-                          </button>
-                        </motion.li>
-                      );
-                    })}
-                  </ul>
-                )}
-                <Button
-                  variant="secondary"
-                  aria-expanded={editing}
-                  disabled={busy || board.points_left <= 0 || !available.length}
-                  onClick={() => setEditingId(editing ? null : item.id)}
-                >
-                  {editing ? "Close flags" : "Tag red flag"}
-                </Button>
-                {editing && (
-                  <ul aria-label={"Red flags for " + item.title} className="max-h-48 space-y-1 overflow-y-auto border-t border-line pt-2">
-                    {available.map((flag) => (
-                      <li key={flag.id}>
-                        <Button
-                          variant="ghost"
-                          disabled={busy || board.points_left <= 0}
-                          className="w-full justify-start text-left"
-                          onClick={() => void updateTag(item.id, flag.id, false)}
-                        >
-                          {flag.label}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
-            </li>
-          );
-        })}
-      </ul>
+                            <span>{label}</span>
+                            <button
+                              type="button"
+                              aria-label={"Remove " + label + " from " + item.title}
+                              disabled={busy}
+                              className="grid size-8 shrink-0 place-items-center rounded-sm hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-red"
+                              onClick={() => void updateTag(item.id, flag_id, true)}
+                            >
+                              <X aria-hidden="true" className="size-4" />
+                            </button>
+                          </motion.li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  <Button
+                    variant="secondary"
+                    aria-expanded={editing}
+                    disabled={busy || board.points_left <= 0 || !available.length}
+                    onClick={() => setEditingId(editing ? null : item.id)}
+                  >
+                    {editing ? "Close flags" : "Tag red flag"}
+                  </Button>
+                  {editing && (
+                    <ul aria-label={"Red flags for " + item.title} className="max-h-52 space-y-1 overflow-y-auto border-t border-line pt-2">
+                      {available.map((flag) => (
+                        <li key={flag.id}>
+                          <Button
+                            variant="ghost"
+                            disabled={busy || board.points_left <= 0}
+                            className="w-full justify-start text-left"
+                            onClick={() => void updateTag(item.id, flag.id, false)}
+                          >
+                            {flag.label}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </section>
   );
 }

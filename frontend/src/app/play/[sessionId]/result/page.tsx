@@ -40,10 +40,25 @@ function Score({ score }: { score: number }) {
   }, [reduced, score, value]);
 
   return (
-    <p className="my-3 font-mono text-4xl font-semibold">
+    <p className="my-3 font-mono text-5xl font-semibold tabular">
       <span className="sr-only">Score {score} out of 100</span>
       <span aria-hidden="true">{reduced ? score : <motion.span>{rounded}</motion.span>} <span className="text-lg text-muted">/ 100</span></span>
     </p>
+  );
+}
+
+function Stamp() {
+  const reduced = useReducedMotion();
+  return (
+    <motion.p
+      aria-hidden="true"
+      initial={reduced ? false : { opacity: 0, scale: 2.4, rotate: -4 }}
+      animate={{ opacity: 0.88, scale: 1, rotate: -11 }}
+      transition={{ delay: 0.75, duration: 0.28, ease: [0.7, 0, 0.84, 0] }}
+      className="pointer-events-none absolute top-6 right-4 rounded-sm border-4 border-double border-red px-3 py-1 font-serif text-2xl font-semibold tracking-wider text-red uppercase mix-blend-multiply sm:top-8 sm:right-8 sm:text-3xl"
+    >
+      Case closed
+    </motion.p>
   );
 }
 
@@ -145,12 +160,13 @@ function CaseResult({ sessionId }: { sessionId: string }) {
 
   return (
     <section className="mx-auto max-w-3xl space-y-5">
-      <h1 className="text-2xl font-semibold">Case result</h1>
+      <h1 className="text-3xl tracking-tight">Case result</h1>
       <LoadFeedback {...result} message="Loading your score…" />
       {result.status === 404 && <Button variant="secondary" onClick={() => router.push("/play/" + sessionId)}>Back to investigation</Button>}
       {result.data && (
         <>
-          <Card>
+          <Card className="relative overflow-hidden">
+            <Stamp />
             <h2 className="text-xl font-semibold">Investigation score</h2>
             <Score score={result.data.score} />
             <dl className="grid grid-cols-3 gap-3 text-sm">

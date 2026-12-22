@@ -1,32 +1,85 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #e9ebee;
-  --color-paper: #ffffff;
-  --color-soft: #f3f4f6;
-  --color-line: #c9ced6;
-  --color-ink: #1e242c;
-  --color-muted: #646d79;
+  --color-bg: #14161a;
+  --color-paper: #1f232a;
+  --color-soft: #282d35;
+  --color-line: #3b414b;
+  --color-ink: #ece5d6;
+  --color-muted: #aaa292;
 
   --color-red: #c3302a;
-  --color-red-soft: #fbe5e3;
+  --color-red-soft: #f6d9d2;
+  --color-red-ink: #9f231e;
   --color-green: #2e7a4f;
-  --color-green-soft: #e1f0e7;
+  --color-green-soft: #dcecdf;
   --color-blue: #2c5d8a;
 
-  --color-note: #fff3b0;
-  --color-note-ink: #5c4b00;
+  --color-note: #f7e27a;
+  --color-note-ink: #4a3d00;
   --color-chat-me: #dcebfa;
   --color-wa: #e7f6dd;
 
+  --color-lamp: #f5c77a;
+  --color-manila: #e3d1a6;
+  --color-manila-edge: #c9b27e;
+  --color-cork: #a5754a;
+
   --font-sans: var(--font-plex-sans), system-ui, "Segoe UI", sans-serif;
+  --font-serif: var(--font-plex-serif), Georgia, serif;
   --font-mono: var(--font-plex-mono), ui-monospace, Consolas, monospace;
 
-  --shadow-card: 0 1px 2px rgb(30 36 44 / 0.08), 0 2px 6px rgb(30 36 44 / 0.06);
-  --shadow-lifted: 0 6px 18px rgb(30 36 44 / 0.16);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.25), 0 6px 16px rgb(0 0 0 / 0.22);
+  --shadow-lifted: 0 10px 28px rgb(0 0 0 / 0.38);
+}
+
+.paper {
+  --color-paper: #f7f2e7;
+  --color-soft: #ede5d3;
+  --color-line: #d5c9ad;
+  --color-ink: #1f1c16;
+  --color-muted: #5e5749;
+  color: var(--color-ink);
 }
 
 body {
-  background: var(--color-bg);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% -8%, rgb(245 199 122 / 0.13), transparent 70%),
+    var(--color-bg);
+  background-attachment: fixed;
   color: var(--color-ink);
+  caret-color: var(--color-red);
+}
+
+::selection {
+  background: rgb(195 48 42 / 0.35);
+  color: inherit;
+}
+
+* {
+  scrollbar-color: var(--color-line) transparent;
+  scrollbar-width: thin;
+}
+
+.cork {
+  background-color: var(--color-cork);
+  background-image:
+    radial-gradient(rgb(60 34 12 / 0.35) 1px, transparent 1.4px),
+    radial-gradient(rgb(255 230 190 / 0.18) 1px, transparent 1.6px);
+  background-size: 7px 7px, 11px 11px;
+  background-position: 0 0, 3px 5px;
+  box-shadow: inset 0 0 0 10px #4b3320, inset 0 0 40px rgb(0 0 0 / 0.35);
+}
+
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }

@@ -38,11 +38,11 @@ export function PageShell({ username, children }: { username?: string; children:
 
   return (
     <div className="min-h-dvh bg-bg text-ink">
-      <header className="border-b border-line bg-paper">
+      <header className="border-b border-line/70 bg-bg/80 backdrop-blur-sm">
         <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex shrink-0 items-center gap-2">
             <Image src="/logo.png" alt="" width={32} height={32} className="size-8 object-contain" />
-            <span className="text-lg font-bold tracking-tight">RedFlag</span>
+            <span className="font-serif text-xl font-semibold tracking-tight">RedFlag</span>
           </div>
           {username !== undefined && (
             <div className="flex min-w-0 items-center gap-1 sm:gap-3">
