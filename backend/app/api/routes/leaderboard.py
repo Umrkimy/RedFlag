@@ -10,7 +10,13 @@ from app.services import leaderboard
 router = APIRouter(prefix="/leaderboard")
 
 
-@router.get("", response_model=LeaderboardOut)
+@router.get(
+    "",
+    response_model=LeaderboardOut,
+    tags=["Leaderboard"],
+    summary="Get the leaderboard",
+    description="Best run per player: top 20 plus your own place. Usernames only.",
+)
 def get_leaderboard(
     user: CurrentUser,
     db: DbSession,
@@ -19,7 +25,13 @@ def get_leaderboard(
     return leaderboard.leaderboard(db, user, case_id)
 
 
-@router.put("/visibility", response_model=LeaderboardOut)
+@router.put(
+    "/visibility",
+    response_model=LeaderboardOut,
+    tags=["Leaderboard"],
+    summary="Show or hide me on the leaderboard",
+    description="Lets a player opt out of the public ranking.",
+)
 def set_visibility(req: VisibilityRequest, user: CurrentUser, db: DbSession):
     leaderboard.set_visible(db, user, req.visible)
     return leaderboard.leaderboard(db, user, "case1")

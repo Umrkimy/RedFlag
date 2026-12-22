@@ -6,7 +6,12 @@ from app.core.db import check_db
 router = APIRouter()
 
 
-@router.get("/health")
+@router.get(
+    "/health",
+    tags=["System"],
+    summary="Check the API and database are up",
+    description="Returns ok when the API can reach the database. Docker and the deploy checks use it.",
+)
 def health():
     db = check_db()
 
