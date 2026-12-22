@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Response
 
 from app.api.deps import COOKIE_NAME, CurrentUser, DbSession, SessionCookie
 from app.core.config import settings
-from app.schemas.auth import LoginRequest, UserOut
+from app.schemas.auth import LoginRequest, RegisterRequest, UserOut
 from app.services import auth
 
 router = APIRouter(prefix="/auth")
@@ -22,6 +22,23 @@ def login(req: LoginRequest, response: Response, db: DbSession):
             status_code=401, detail="Invalid username or password"
         ) from None
 
+    start_session(response, db, user)
+    return user
+
+
+@router.post("/register", response_model=UserOut, status_code=201)
+def register(req: RegisterRequest, response: Response, db: DbSession):
+    if not settings.allow_registration:
+        raise HTTPException(status_code=403, detail="Sign-up is closed")
+    try:
+        user = auth.register(db, req.username, req.password)
+    except auth.UsernameTakenError:
+        raise HTTPException(status_code=409, detail="That username is taken") from None
+    start_session(response, db, user)
+    return user
+
+
+def start_session(response: Response, db, user) -> None:
     response.set_cookie(
         COOKIE_NAME,
         auth.create_token(db, user),
@@ -30,7 +47,6 @@ def login(req: LoginRequest, response: Response, db: DbSession):
         samesite="lax",
         secure=settings.cookie_secure,
     )
-    return user
 
 
 @router.post("/logout", status_code=204)
