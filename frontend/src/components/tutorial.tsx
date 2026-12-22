@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/button";
 import { useStored } from "@/lib/use-stored";
@@ -10,14 +10,20 @@ export type TourStep = { target?: string; title: string; text: string };
 
 type Rect = { top: number; left: number; width: number; height: number };
 
-export function Tutorial({ steps }: { steps: TourStep[] }) {
+export function Tutorial({ steps, user, replay = false }: { steps: TourStep[]; user: string; replay?: boolean }) {
   const reduceMotion = useReducedMotion();
-  const [done, setDone] = useStored("redflag_tutorial_done", false);
+  const [seen, setSeen] = useStored(`redflag_tutorial_done_${user}`, false);
+  const [closed, setClosed] = useState(false);
   const [index, setIndex] = useState(0);
+  const done = closed || (seen && !replay);
   const [rect, setRect] = useState<Rect | null>(null);
   const next = useRef<HTMLButtonElement>(null);
   const step = steps[index];
   const open = !done && Boolean(step);
+  const setDone = useCallback(() => {
+    setSeen(true);
+    setClosed(true);
+  }, [setSeen]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -44,7 +50,7 @@ export function Tutorial({ steps }: { steps: TourStep[] }) {
     if (!open) return;
     next.current?.focus();
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setDone(true);
+      if (event.key === "Escape") setDone();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -55,7 +61,7 @@ export function Tutorial({ steps }: { steps: TourStep[] }) {
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
-      <div className={rect ? "absolute inset-0" : "absolute inset-0 bg-black/55"} onClick={() => setDone(true)} />
+      <div className={rect ? "absolute inset-0" : "absolute inset-0 bg-black/55"} onClick={() => setDone()} />
       {rect && (
         <motion.div
           aria-hidden="true"
@@ -78,10 +84,10 @@ export function Tutorial({ steps }: { steps: TourStep[] }) {
           <h2 id="tour-title" className="mt-1 text-lg font-semibold">{step.title}</h2>
           <p id="tour-text" className="mt-2 leading-relaxed">{step.text}</p>
           <div className="mt-4 flex flex-wrap justify-between gap-2">
-            <Button variant="ghost" onClick={() => setDone(true)}>Skip tutorial</Button>
+            <Button variant="ghost" onClick={() => setDone()}>Skip tutorial</Button>
             <div className="flex gap-2">
               {index > 0 && <Button variant="secondary" onClick={() => setIndex(index - 1)}>Back</Button>}
-              <Button ref={next} onClick={() => (last ? setDone(true) : setIndex(index + 1))}>{last ? "Start investigating" : "Next"}</Button>
+              <Button ref={next} onClick={() => (last ? setDone() : setIndex(index + 1))}>{last ? "Start investigating" : "Next"}</Button>
             </div>
           </div>
         </motion.div>
