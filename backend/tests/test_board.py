@@ -2,9 +2,9 @@ import pytest
 
 from app.services import truth_sheet
 from app.services.answer_key import load_answer_key
-from app.services.board import score
+from app.services.board import rank, score
 from app.services.evidence import load_evidence
-from tests.conftest import REAL_IDS, collect_everything, tag_minimum
+from tests.conftest import REAL_IDS, collect_everything, open_everything, tag_minimum
 
 CASES = [p.name for p in truth_sheet.CASES_DIR.iterdir() if p.is_dir()]
 
@@ -199,3 +199,69 @@ def test_result_before_report(player):
     response = player.get(f"/sessions/{session_id}/result")
 
     assert response.status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("points", "mistakes", "expected"),
+    [
+        (95, 0, "Senior Detective"),
+        (95, 5, "Detective"),
+        (70, 1, "Detective"),
+        (50, 0, "Investigator"),
+        (10, 0, "Rookie"),
+        (10, 9, "Rookie"),
+    ],
+)
+def test_rank(points, mistakes, expected):
+    assert rank(points, mistakes) == expected
+
+
+def test_board_shuffles_timeline_without_answers(player):
+    session_id = collect_all(player)
+
+    events = player.get(f"/sessions/{session_id}/board").json()["timeline"]
+
+    key = load_answer_key("case1")
+    assert sorted(e["id"] for e in events) == sorted(e.id for e in key.timeline)
+
+
+def test_report_saves_timeline_pins_and_rank(player):
+    session_id = collect_all(player)
+    tag_minimum(player, session_id)
+    order = [e.id for e in load_answer_key("case1").timeline]
+    order[0], order[1] = order[1], order[0]
+    pins = [{"who": "Danial", "text": "I didn't get anything."}]
+
+    report = player.post(
+        f"/sessions/{session_id}/report",
+        json={"answers": {}, "timeline": order, "pins": pins},
+    ).json()
+
+    assert report["timeline_correct"] == 3
+    assert report["timeline_total"] == 5
+    assert report["pins"] == pins
+    assert report["rank"] == "Rookie"
+    assert player.get(f"/sessions/{session_id}/result").json() == report
+
+
+def test_report_rejects_bad_timeline(player):
+    session_id = collect_all(player)
+    tag_minimum(player, session_id)
+
+    response = player.post(
+        f"/sessions/{session_id}/report",
+        json={"answers": {}, "timeline": ["t_repost", "t_made_up"]},
+    )
+
+    assert response.status_code == 422
+
+
+def test_wrong_bags_counted(player):
+    session_id = player.post("/sessions", json={"case_id": "case1"}).json()["id"]
+    tag_minimum(player, session_id)
+    open_everything(player, session_id)
+    player.post(f"/sessions/{session_id}/collect", json={"evidence_id": "dc_mum_chat"})
+
+    report = player.post(f"/sessions/{session_id}/report", json={"answers": {}})
+
+    assert report.json()["wrong_bags"] == 1

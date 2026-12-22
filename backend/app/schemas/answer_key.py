@@ -14,6 +14,11 @@ class DecoyFlag(BaseModel):
     label: str
 
 
+class TimelineEvent(BaseModel):
+    id: str
+    text: str
+
+
 class Option(BaseModel):
     id: str
     text: str
@@ -39,6 +44,7 @@ class AnswerKey(BaseModel):
     decoy_flags: list[DecoyFlag]
     decoy_evidence: list[str]
     questions: list[Question]
+    timeline: list[TimelineEvent] = []
 
     @model_validator(mode="after")
     def check_unique_flags(self):

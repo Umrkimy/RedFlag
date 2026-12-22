@@ -192,7 +192,7 @@ def remove_tag(
 @router.post("/sessions/{session_id}/report", response_model=ResultOut)
 def submit_report(req: ReportRequest, current: ActiveGame, db: DbSession):
     try:
-        return board.submit_report(db, current, req.answers)
+        return board.submit_report(db, current, req.answers, req.timeline, req.pins)
     except board.InvalidAnswerError as e:
         raise HTTPException(status_code=422, detail=f"Invalid answer: {e}") from None
     except board.NotEnoughTagsError:

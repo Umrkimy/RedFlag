@@ -105,3 +105,15 @@ questions:
       - id: group_member
         text: Mira
     answer: friend
+
+timeline:
+  - id: t_repost
+    text: Danial reposts the job advertisement on his Instagram story.
+  - id: t_asks
+    text: Aina sees the advertisement and asks Danial about the job.
+  - id: t_registers
+    text: Aina registers through Danial's link and joins the Telegram group.
+  - id: t_pays
+    text: The recruiter rushes Aina and she transfers RM800 for "registration and training".
+  - id: t_silent
+    text: The recruiter stops replying to Aina's messages.

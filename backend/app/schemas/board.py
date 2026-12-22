@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.answer_key import TimelineEvent
 from app.schemas.chat import SAFE_ID
 
 
@@ -39,10 +40,18 @@ class BoardOut(BaseModel):
     flags: list[FlagOption]
     tags: list[TagOut]
     questions: list[QuestionOut]
+    timeline: list[TimelineEvent]
+
+
+class Pin(BaseModel):
+    who: str = Field(max_length=40)
+    text: str = Field(max_length=500)
 
 
 class ReportRequest(BaseModel):
     answers: dict[str, str]
+    timeline: list[str] = Field(default=[], max_length=20)
+    pins: list[Pin] = Field(default=[], max_length=20)
 
 
 class FlagResult(BaseModel):
@@ -69,6 +78,11 @@ class ResultOut(BaseModel):
     questions_correct: int
     flags: list[FlagResult]
     questions: list[QuestionResult]
+    wrong_bags: int = 0
+    timeline_correct: int | None = None
+    timeline_total: int = 0
+    rank: str = ""
+    pins: list[Pin] = []
 
 
 class Citation(BaseModel):
