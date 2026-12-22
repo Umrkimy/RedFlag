@@ -56,6 +56,17 @@ def collect(client: TestClient, session_id: str, *evidence_ids: str) -> None:
         )
 
 
+def tag_minimum(client: TestClient, session_id: str) -> None:
+    url = f"/sessions/{session_id}"
+    client.post(f"{url}/explore", json={"location": "aina_laptop", "code": LAPTOP_PIN})
+    client.post(f"{url}/search", json={"query": "Nexora Media"})
+    collect(client, session_id, "ev_ssm_search")
+    for flag_id in ("rf_unregistered_company", "rf_bad_grammar", "rf_asks_for_tac"):
+        client.post(
+            f"{url}/tags", json={"evidence_id": "ev_ssm_search", "flag_id": flag_id}
+        )
+
+
 def collect_everything(client: TestClient, session_id: str) -> None:
     open_everything(client, session_id)
     collect(client, session_id, *REAL_IDS)

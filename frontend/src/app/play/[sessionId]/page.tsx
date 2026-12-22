@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen, FileStack, Lightbulb, Paperclip, Users, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { DeskLamp } from "@/components/ambient/desk-lamp";
@@ -83,6 +83,9 @@ function Investigation({ sessionId }: { sessionId: string }) {
   const board = useApiData(["board", sessionId], loadBoard, "Couldn’t load the evidence board. Try again.");
   const queryClient = useQueryClient();
   const boardState = board.data;
+  const tagCount = boardState?.tags.length ?? 0;
+  const minTags = boardState?.min_tags ?? 3;
+  const canReport = tagCount >= minTags;
 
   const [discoveries, setDiscoveries] = useState<Evidence[]>([]);
   const [spotItems, setSpotItems] = useState<Record<string, Evidence[]>>({});
@@ -98,7 +101,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [trayOpen, setTrayOpen] = useState(true);
   const [roomOpen, setRoomOpen] = useState(false);
-  const [showBoard, setShowBoard] = useState(false);
+  const [showBoard, setShowBoard] = useState(useSearchParams().get("board") === "1");
   const [hintOpen, setHintOpen] = useState(false);
   const [loadingSpot, setLoadingSpot] = useState<Spot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -256,7 +259,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
     [!has("ev_ssm_search"), "Is Nexora Media a real company? Search for it in Safari on her laptop."],
     [has("ev_payout_history") && !has("ev_vip_upgrade_receipt"), "Mira says she earns a lot. Show her the Telegram withdrawal records in the Interview room, then check Photos again."],
     [!has("ev_payout_history"), "Look inside the Telegram group. Do the members really earn what they claim?"],
-    [(boardState?.tags.length ?? 0) === 0, "Open the Evidence board and tag each piece of evidence with the red flag it proves."],
+    [!canReport, `Open the Evidence board and tag each piece of evidence with the red flag it proves. You need at least ${minTags} tags to submit.`],
   ];
   const hint = hints.find(([needed]) => needed)?.[1] ?? "You have the key evidence. Interview everyone, tag the red flags, then submit your report.";
 
@@ -350,8 +353,14 @@ function Investigation({ sessionId }: { sessionId: string }) {
           <Button variant="secondary" aria-pressed={showBoard} onClick={() => setShowBoard(!showBoard)}>
             {showBoard ? "Back to the desk" : "Evidence board"}
           </Button>
-          <Button onClick={() => router.push(casePath + "/report")}>Submit report</Button>
+          <Button disabled={!canReport} aria-describedby={canReport ? undefined : "report-needs-tags"} onClick={() => router.push(casePath + "/report")}>Submit report</Button>
         </div>
+        {boardState && !canReport && (
+          <div id="report-needs-tags" className="flex w-full flex-wrap items-center justify-end gap-3 text-sm text-muted">
+            <p>Tag at least {minTags} red flags on the Evidence board first <span className="font-mono tabular">({tagCount}/{minTags})</span></p>
+            {!showBoard && <Button variant="ghost" onClick={() => setShowBoard(true)}>Open Evidence board</Button>}
+          </div>
+        )}
         <AnimatePresence>
           {hintOpen && (
             <motion.div
