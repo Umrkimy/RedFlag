@@ -14,8 +14,9 @@ def generate_reply(system_prompt: str, history: list[ChatMessage], message: str)
     msgs.append({"role": "user", "content": message})
 
     resp = client.chat.completions.create(
-        model=settings.openai_model,
+        model=settings.chat_model or settings.openai_model,
         messages=msgs,
+        max_completion_tokens=settings.chat_max_tokens,
     )
 
     return resp.choices[0].message.content or ""
@@ -29,6 +30,7 @@ def generate_json(system_prompt: str, message: str) -> dict:
             {"role": "user", "content": message},
         ],
         response_format={"type": "json_object"},
+        max_completion_tokens=settings.debrief_max_tokens,
     )
     return json.loads(resp.choices[0].message.content or "{}")
 

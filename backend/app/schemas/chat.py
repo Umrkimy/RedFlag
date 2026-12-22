@@ -25,3 +25,8 @@ class PresentRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     breakthrough: bool = False
+    messages_left: int
+
+
+class MessagesLeftOut(BaseModel):
+    messages_left: int

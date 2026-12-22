@@ -1,6 +1,11 @@
+import uuid
+
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.config import settings
+from app.core.db import SessionLocal
+from app.models import GameSession, User
 from app.services import game
 from app.services.truth_sheet import load_truth_sheet
 from tests.conftest import collect_everything
@@ -60,7 +65,34 @@ def test_chat_ok(play):
     response = play.chat()
 
     assert response.status_code == 200
-    assert response.json() == {"reply": "hello", "breakthrough": False}
+    assert response.json() == {
+        "reply": "hello",
+        "breakthrough": False,
+        "messages_left": settings.session_messages - 1,
+    }
+
+
+def test_chat_session_limit(play, monkeypatch):
+    monkeypatch.setattr(settings, "session_messages", 2)
+    play.chat()
+    play.chat()
+
+    blocked = play.chat()
+    left = play.client.get(f"{play.url}/messages-left").json()
+
+    assert blocked.status_code == 429
+    assert left == {"messages_left": 0}
+
+
+def test_public_players_get_smaller_daily_limit(play, monkeypatch):
+    monkeypatch.setattr(settings, "public_daily_messages", 1)
+    with SessionLocal() as db:
+        session = db.get(GameSession, uuid.UUID(play.session_id))
+        db.get(User, session.player_id).self_registered = True
+        db.commit()
+    play.chat()
+
+    assert play.chat().status_code == 429
 
 
 def test_chat_history_saved(play, llm):

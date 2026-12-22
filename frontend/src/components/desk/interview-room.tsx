@@ -199,6 +199,13 @@ function Thread({
     signal,
   }), [character.id, sessionId]);
   const history = useApiData(["chat", sessionId, character.id], loadHistory, "Couldn’t load this interview. Try again.");
+  const loadLeft = useCallback((signal: AbortSignal) => api.GET("/sessions/{session_id}/messages-left", {
+    params: { path: { session_id: sessionId } },
+    signal,
+  }), [sessionId]);
+  const left = useApiData(["messages-left", sessionId], loadLeft, "");
+  const questionsLeft = left.data?.messages_left;
+  const outOfQuestions = questionsLeft === 0;
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<string | null>(null);
@@ -241,7 +248,8 @@ function Thread({
         : await api.POST("/sessions/{session_id}/chat", { params, body: { character_id: character.id, message: content } });
 
       if (result.data) {
-        const { reply, breakthrough } = result.data;
+        const { reply, breakthrough, messages_left } = result.data;
+        queryClient.setQueryData(["messages-left", sessionId], { messages_left });
         queryClient.setQueryData<Message[]>(["chat", sessionId, character.id], (previous = []) => [
           ...previous,
           { role: "user", content },
@@ -254,6 +262,7 @@ function Thread({
           onNotice(character.name + " changed their story", "break");
         }
       } else if (!redirectFor(result.response, result.error)) {
+        if (result.response.status === 429) queryClient.setQueryData(["messages-left", sessionId], { messages_left: 0 });
         setError(apiErrorMessage(result.error, "Couldn’t get a reply. Try again."));
       }
     } catch {
@@ -496,14 +505,19 @@ function Thread({
                 autoComplete="off"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                disabled={!ready}
-                placeholder="Your own question…"
+                disabled={!ready || outOfQuestions}
+                placeholder={outOfQuestions ? "No questions left" : "Your own question…"}
                 className="min-h-11 min-w-0 flex-1 rounded-sm border border-white/15 bg-black/60 px-3 text-base text-[#f3ead8] placeholder:text-[#a99d88] focus-visible:outline-2 focus-visible:outline-lamp"
               />
-              <button type="submit" aria-label="Ask" disabled={!draft.trim() || !ready} className="grid min-h-11 w-11 place-items-center rounded-sm bg-red text-white hover:bg-red/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-lamp">
+              <button type="submit" aria-label="Ask" disabled={!draft.trim() || !ready || outOfQuestions} className="grid min-h-11 w-11 place-items-center rounded-sm bg-red text-white hover:bg-red/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-lamp">
                 <Send aria-hidden="true" className="size-4" />
               </button>
             </form>
+            {questionsLeft !== undefined && questionsLeft <= 20 && (
+              <p className="text-xs text-[#c9bda6]" aria-live="polite">
+                {outOfQuestions ? "You’ve used all your interview questions. Finish the case with what you know." : `${questionsLeft} ${questionsLeft === 1 ? "question" : "questions"} left`}
+              </p>
+            )}
           </aside>
       </div>
     </div>

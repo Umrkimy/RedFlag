@@ -17,6 +17,7 @@ from app.schemas.chat import (
     ChatMessage,
     ChatRequest,
     ChatResponse,
+    MessagesLeftOut,
     PresentRequest,
 )
 from app.schemas.evidence import EvidenceOut
@@ -34,6 +35,7 @@ from app.services.evidence import load_evidence
 router = APIRouter()
 
 DEFAULT_VARIANT = "A"
+CHAT_LIMIT = "You have used all your interview questions for now. Use what you know to finish the case."
 
 
 def get_game(session_id: uuid.UUID, user: CurrentUser, db: DbSession) -> GameSession:
@@ -114,7 +116,9 @@ def chat(req: ChatRequest, current: ActiveGame, db: DbSession):
         reply = game.talk(db, current, req.character_id, req.message)
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="Character not found") from None
-    return ChatResponse(reply=reply)
+    except game.ChatLimitError:
+        raise HTTPException(status_code=429, detail=CHAT_LIMIT) from None
+    return ChatResponse(reply=reply, messages_left=game.messages_left(db, current))
 
 
 @router.post("/sessions/{session_id}/present", response_model=ChatResponse)
@@ -127,7 +131,13 @@ def present(req: PresentRequest, current: ActiveGame, db: DbSession):
         raise HTTPException(status_code=404, detail="Character not found") from None
     except game.EvidenceNotCollectedError:
         raise HTTPException(status_code=403, detail="Evidence not collected") from None
-    return ChatResponse(reply=reply, breakthrough=breakthrough)
+    except game.ChatLimitError:
+        raise HTTPException(status_code=429, detail=CHAT_LIMIT) from None
+    return ChatResponse(
+        reply=reply,
+        breakthrough=breakthrough,
+        messages_left=game.messages_left(db, current),
+    )
 
 
 @router.get(
@@ -139,6 +149,11 @@ def chat_history(
     db: DbSession,
 ):
     return game.history(db, current.id, character_id)
+
+
+@router.get("/sessions/{session_id}/messages-left", response_model=MessagesLeftOut)
+def messages_left(current: CurrentGame, db: DbSession):
+    return MessagesLeftOut(messages_left=game.messages_left(db, current))
 
 
 @router.get("/sessions/{session_id}/board", response_model=BoardOut)

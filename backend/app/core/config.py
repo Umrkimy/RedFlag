@@ -5,7 +5,14 @@ class Settings(BaseSettings):
     database_url: str
     openai_api_key: str
     openai_model: str = "gpt-6-luna"
+    chat_model: str = ""
     embedding_model: str = "text-embedding-3-small"
+    chat_max_tokens: int = 600
+    debrief_max_tokens: int = 4000
+    chat_history: int = 12
+    session_messages: int = 80
+    daily_messages: int = 200
+    public_daily_messages: int = 60
     cookie_secure: bool = False
     allow_registration: bool = True
     app_url: str = "http://localhost:3000"
