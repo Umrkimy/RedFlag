@@ -58,7 +58,7 @@ export function QuizForm({
         }}
         className="space-y-5"
       >
-        <p role="status" className="font-mono text-sm text-muted">
+        <p role="status" className="pixel text-xs text-lamp">
           <span className="sr-only">Question </span>{index + 1} / {questions.length}
         </p>
         <fieldset disabled={submitting}>
@@ -67,10 +67,10 @@ export function QuizForm({
             {question.options.map((option) => (
               <label
                 key={option.id}
-                className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-line p-3 has-checked:border-red has-checked:bg-red-soft"
+                className="pixel-choice flex min-h-11 cursor-pointer items-start gap-3 p-3"
               >
                 <input
-                  className="mt-1 size-4 shrink-0 accent-red focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red"
+                  className="mt-1 size-4 shrink-0 accent-[#f5c77a] focus-visible:outline-none"
                   type="radio"
                   name={groupName}
                   checked={answers[question.id] === option.id}

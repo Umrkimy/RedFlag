@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -12,7 +11,7 @@ import { api } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api-error";
 
 const inputClassName =
-  "min-h-11 w-full rounded-md border border-line bg-paper px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red disabled:bg-soft";
+  "pixel-input";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -68,15 +67,7 @@ export default function LoginPage() {
       </div>
       <Card className="w-full max-w-sm">
         <div className="mb-7 text-center">
-          <Image
-            src="/logo.png"
-            alt="RedFlag"
-            width={88}
-            height={88}
-            loading="eager"
-            className="mx-auto mb-4 size-[5.5rem] object-contain"
-          />
-          <h1 className="text-2xl font-semibold tracking-tight">Log in to RedFlag</h1>
+          <h1 className="text-xl">Log in</h1>
         </div>
         <form onSubmit={login} className="space-y-4">
           <div className="space-y-1.5">
