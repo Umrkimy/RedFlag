@@ -52,10 +52,14 @@ def ingest(db: Session, docs: list[SourceDoc]) -> int:
     return len(texts)
 
 
-def search(db: Session, vector: list[float], limit: int = 3) -> list[SourceChunk]:
-    query = (
-        select(SourceChunk)
-        .order_by(SourceChunk.embedding.cosine_distance(vector))
-        .limit(limit)
-    )
+def search(
+    db: Session,
+    vector: list[float],
+    limit: int = 3,
+    source_ids: list[str] | None = None,
+) -> list[SourceChunk]:
+    query = select(SourceChunk)
+    if source_ids:
+        query = query.where(SourceChunk.source_id.in_(source_ids))
+    query = query.order_by(SourceChunk.embedding.cosine_distance(vector)).limit(limit)
     return list(db.scalars(query))

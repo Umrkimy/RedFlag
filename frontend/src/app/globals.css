@@ -25,6 +25,11 @@
   --color-manila-edge: #c9b27e;
   --color-cork: #a5754a;
 
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4rem;
+
   --font-sans: var(--font-plex-sans), system-ui, "Segoe UI", sans-serif;
   --font-serif: var(--font-plex-serif), Georgia, serif;
   --font-mono: var(--font-plex-mono), ui-monospace, Consolas, monospace;
@@ -73,12 +78,18 @@ body {
 }
 
 @layer base {
-  h1,
-  h2 {
+  h1 {
     font-family: var(--font-pixel), var(--font-mono);
     font-weight: 400;
     letter-spacing: 0.02em;
     line-height: 1.25;
+  }
+
+  h2 {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    line-height: 1.3;
   }
 
   .paper :is(h1, h2) {
@@ -186,10 +197,9 @@ body {
 }
 
 .pixel-btn {
-  font-family: var(--font-pixel), var(--font-mono);
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   border-radius: 0;
   clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px));
   box-shadow: inset -3px -3px 0 rgb(0 0 0 / 0.38), inset 3px 3px 0 rgb(255 255 255 / 0.16);

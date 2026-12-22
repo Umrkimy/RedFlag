@@ -73,7 +73,7 @@ function CitationLinks({ citations }: { citations: Schemas["Citation"][] }) {
             href={source.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="break-words text-blue underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-red"
+            className="break-words text-[#9fd0ff] underline underline-offset-2 hover:text-white focus-visible:outline-2 focus-visible:outline-lamp"
           >
             {source.publisher} · {source.title}
           </a>
