@@ -90,8 +90,17 @@ export function NightCity({ className }: { className?: string }) {
       </g>
       <rect x={flagX} y={flagY - 14} width="1" height="14" fill="#2a2838" />
       <g fill="#d8312b">
-        <polygon points={`${flagX + 1},${flagY - 14} ${flagX + 9},${flagY - 12} ${flagX + 1},${flagY - 9}`} style={{ animation: "blink-window 0.9s steps(1) infinite" }} />
-        <polygon points={`${flagX + 1},${flagY - 14} ${flagX + 8},${flagY - 11} ${flagX + 1},${flagY - 9}`} style={{ animation: "blink-window 0.9s 0.45s steps(1) infinite" }} />
+        {[
+          [9, -12, 5, -13],
+          [8, -11, 5, -12],
+          [9, -11, 5, -12],
+        ].map(([tipX, tipY, midX, midY], frame) => (
+          <polygon
+            key={frame}
+            points={`${flagX + 1},${flagY - 14} ${flagX + midX},${flagY + midY} ${flagX + tipX},${flagY + tipY} ${flagX + 1},${flagY - 9}`}
+            style={{ animation: `flag-frame 0.9s ${frame * -0.3}s steps(1) infinite` }}
+          />
+        ))}
       </g>
       <rect x="0" y="132" width="320" height="8" fill="#07060b" />
       <g>
