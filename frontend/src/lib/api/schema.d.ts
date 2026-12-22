@@ -466,6 +466,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/leaderboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Leaderboard */
+        get: operations["get_leaderboard_leaderboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leaderboard/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Visibility */
+        put: operations["set_visibility_leaderboard_visibility_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -486,6 +520,8 @@ export interface components {
             tags: components["schemas"]["TagOut"][];
             /** Questions */
             questions: components["schemas"]["QuestionOut"][];
+            /** Timeline */
+            timeline: components["schemas"]["TimelineEvent"][];
         };
         /** ChatMessage */
         ChatMessage: {
@@ -643,6 +679,29 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** LeaderboardOut */
+        LeaderboardOut: {
+            /** Rows */
+            rows: components["schemas"]["LeaderboardRow"][];
+            you: components["schemas"]["LeaderboardRow"] | null;
+            /** Visible */
+            visible: boolean;
+        };
+        /** LeaderboardRow */
+        LeaderboardRow: {
+            /** Place */
+            place: number;
+            /** Username */
+            username: string;
+            /** Score */
+            score: number;
+            /** Mistakes */
+            mistakes: number;
+            /** Rank */
+            rank: string;
+            /** You */
+            you: boolean;
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Username */
@@ -659,6 +718,13 @@ export interface components {
         OptionOut: {
             /** Id */
             id: string;
+            /** Text */
+            text: string;
+        };
+        /** Pin */
+        Pin: {
+            /** Who */
+            who: string;
             /** Text */
             text: string;
         };
@@ -706,6 +772,16 @@ export interface components {
             answers: {
                 [key: string]: string;
             };
+            /**
+             * Timeline
+             * @default []
+             */
+            timeline: string[];
+            /**
+             * Pins
+             * @default []
+             */
+            pins: components["schemas"]["Pin"][];
         };
         /** ResetRequest */
         ResetRequest: {
@@ -730,6 +806,28 @@ export interface components {
             flags: components["schemas"]["FlagResult"][];
             /** Questions */
             questions: components["schemas"]["QuestionResult"][];
+            /**
+             * Wrong Bags
+             * @default 0
+             */
+            wrong_bags: number;
+            /** Timeline Correct */
+            timeline_correct?: number | null;
+            /**
+             * Timeline Total
+             * @default 0
+             */
+            timeline_total: number;
+            /**
+             * Rank
+             * @default
+             */
+            rank: string;
+            /**
+             * Pins
+             * @default []
+             */
+            pins: components["schemas"]["Pin"][];
         };
         /** SearchRequest */
         SearchRequest: {
@@ -804,6 +902,13 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** TimelineEvent */
+        TimelineEvent: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+        };
         /** UserOut */
         UserOut: {
             /** Username */
@@ -825,6 +930,11 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VisibilityRequest */
+        VisibilityRequest: {
+            /** Visible */
+            visible: boolean;
         };
     };
     responses: never;
@@ -1820,6 +1930,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_leaderboard_leaderboard_get: {
+        parameters: {
+            query?: {
+                case_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                redflag_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaderboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_visibility_leaderboard_visibility_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                redflag_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisibilityRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaderboardOut"];
                 };
             };
             /** @description Validation Error */
