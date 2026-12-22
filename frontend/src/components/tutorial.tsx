@@ -10,20 +10,24 @@ export type TourStep = { target?: string; title: string; text: string };
 
 type Rect = { top: number; left: number; width: number; height: number };
 
-export function Tutorial({ steps, user, replay = false }: { steps: TourStep[]; user: string; replay?: boolean }) {
+export function Tutorial({ steps, user, replay = false, onClose }: { steps: TourStep[]; user: string; replay?: boolean; onClose?: () => void }) {
   const reduceMotion = useReducedMotion();
   const [seen, setSeen] = useStored(`redflag_tutorial_done_${user}`, false);
+  const [show] = useState(() => replay || !seen);
   const [closed, setClosed] = useState(false);
   const [index, setIndex] = useState(0);
-  const done = closed || (seen && !replay);
   const [rect, setRect] = useState<Rect | null>(null);
   const next = useRef<HTMLButtonElement>(null);
   const step = steps[index];
-  const open = !done && Boolean(step);
+  const open = show && !closed && Boolean(step);
   const setDone = useCallback(() => {
-    setSeen(true);
     setClosed(true);
-  }, [setSeen]);
+    onClose?.();
+  }, [onClose]);
+
+  useEffect(() => {
+    if (show) setSeen(true);
+  }, [show, setSeen]);
 
   useLayoutEffect(() => {
     if (!open) return;
