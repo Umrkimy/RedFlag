@@ -5,10 +5,11 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
 
 from app.core.db import SessionLocal
 from app.main import app
-from app.models import PresentedEvidence
+from app.models import PresentedEvidence, User
 from app.services import assessment, auth
 from app.services.evidence import load_evidence
 
@@ -75,6 +76,12 @@ def collect_everything(client: TestClient, session_id: str) -> None:
 @pytest.fixture(scope="session")
 def migrated_db():
     command.upgrade(Config(str(BACKEND_DIR / "alembic.ini")), "head")
+    yield
+    with SessionLocal() as db:
+        db.execute(
+            delete(User).where(User.username.regexp_match(r"^[tr]_[0-9a-f]{8}$"))
+        )
+        db.commit()
 
 
 def pre_test_answers(user) -> dict[str, str]:
