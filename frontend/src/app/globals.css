@@ -34,9 +34,9 @@
 }
 
 .paper {
-  --color-paper: #f7f2e7;
-  --color-soft: #ede5d3;
-  --color-line: #d5c9ad;
+  --color-paper: #e9dfc8;
+  --color-soft: #ddd0b3;
+  --color-line: #c4b38f;
   --color-ink: #1f1c16;
   --color-muted: #5e5749;
   color: var(--color-ink);

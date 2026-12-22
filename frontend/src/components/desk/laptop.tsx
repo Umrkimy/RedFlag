@@ -50,7 +50,7 @@ export function Laptop({
   return (
     <div className="mx-auto w-full max-w-[40rem]">
       <div className="rounded-t-xl bg-[#1b1d21] p-3 pb-2 ring-1 ring-[#3a3d44]">
-        <div className="relative h-[22rem] overflow-hidden rounded-sm bg-[#e9e7e1] text-[#1a1a1a]">
+        <div className="relative h-[22rem] overflow-hidden rounded-sm 2xl:h-[34rem] bg-[#e9e7e1] text-[#1a1a1a]">
           {!unlocked ? (
             <div className="grid h-full place-items-center bg-[radial-gradient(circle_at_50%_30%,#4d6c84,#1d2a36_70%)] p-4 text-white">
               <motion.form animate={shake} onSubmit={submit} className="flex w-56 flex-col items-center gap-3">

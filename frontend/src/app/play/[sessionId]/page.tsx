@@ -31,11 +31,11 @@ type Location = Schemas["ExploreRequest"]["location"];
 type WindowId = "phone" | "laptop" | "papers" | "evidence" | "notebook";
 
 const layout: Record<WindowId, { x: number; y: number; width: string; title: string }> = {
-  phone: { x: 24, y: 128, width: "20rem", title: "Aina’s phone" },
-  laptop: { x: 200, y: 140, width: "36rem", title: "Aina’s laptop" },
-  papers: { x: 140, y: 170, width: "34rem", title: "Papers on Aina’s desk" },
-  evidence: { x: 380, y: 120, width: "26rem", title: "Evidence" },
-  notebook: { x: 300, y: 200, width: "24rem", title: "Notebook" },
+  phone: { x: 24, y: 128, width: "clamp(20rem, 17vw, 25rem)", title: "Aina’s phone" },
+  laptop: { x: 200, y: 140, width: "clamp(36rem, 36vw, 54rem)", title: "Aina’s laptop" },
+  papers: { x: 140, y: 170, width: "clamp(34rem, 33vw, 50rem)", title: "Papers on Aina’s desk" },
+  evidence: { x: 380, y: 120, width: "clamp(26rem, 24vw, 34rem)", title: "Evidence" },
+  notebook: { x: 300, y: 200, width: "clamp(24rem, 22vw, 30rem)", title: "Notebook" },
 };
 
 const props: { id: "phone" | "laptop" | "papers"; label: string; art: keyof typeof locationArt }[] = [
@@ -277,7 +277,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
                 initial={reduceMotion ? false : { opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
-                className="shrink-0 rounded-md border border-line/70 bg-[#181a1f] p-3 lg:w-60"
+                className="shrink-0 rounded-md border border-line/70 bg-[#181a1f] p-3 lg:w-60 2xl:w-72"
               >
                 <h2 className="text-lg">Evidence</h2>
                 <p className="mb-3 text-xs text-muted">Drag a card onto a character to show it to them.</p>
@@ -295,7 +295,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
                           }}
                           onClick={() => showEvidence(item)}
                           className={cn(
-                            "paper flex min-h-11 w-full cursor-grab items-center gap-2 rounded-sm bg-paper px-2.5 py-2 text-left text-sm shadow-card transition-transform duration-200 ease-out hover:translate-x-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red active:cursor-grabbing",
+                            "flex min-h-11 w-full cursor-grab items-center gap-2 rounded-sm border-l-4 border-manila-edge bg-soft px-2.5 py-2 text-left text-sm shadow-card transition-[transform,background-color] hover:bg-[#323843] duration-200 ease-out hover:translate-x-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red active:cursor-grabbing",
                             selectedId === item.id && "evidence" in windows && "ring-2 ring-red",
                           )}
                         >
@@ -312,7 +312,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
           </AnimatePresence>
           <div
             ref={desk}
-            className="desk-wood relative min-w-0 flex-1 overflow-hidden rounded-md p-4 lg:min-h-[46rem]"
+            className="desk-wood relative min-w-0 flex-1 overflow-hidden rounded-md p-4 lg:min-h-[max(46rem,calc(100dvh-10rem))]"
           >
             <ul aria-label="Aina’s things" className="relative z-0 flex flex-wrap gap-3">
               {props.map(({ id, label, art }) => {
@@ -368,7 +368,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
                 animate={{ opacity: 1, x: 0 }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
                 transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                className="relative shrink-0 rounded-md border border-line/70 bg-[#181a1f] lg:w-[25rem]"
+                className="relative shrink-0 rounded-md border border-line/70 bg-[#181a1f] lg:w-[25rem] 2xl:w-[31rem]"
               >
                 <InterviewRoom sessionId={sessionId} evidence={evidence} pins={pins} onPin={pin} onNotice={notify} />
               </motion.aside>

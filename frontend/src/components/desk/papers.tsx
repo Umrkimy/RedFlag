@@ -40,7 +40,7 @@ export function Papers({ evidence, read, onRead }: { evidence: Evidence[]; read:
   }
 
   return (
-    <div ref={area} className="relative h-[26rem] overflow-hidden bg-[#3b2a1d] bg-[repeating-linear-gradient(90deg,rgb(255_255_255/0.025)_0_2px,transparent_2px_14px)]">
+    <div ref={area} className="relative h-[26rem] overflow-hidden bg-[#3b2a1d] 2xl:h-[38rem] bg-[repeating-linear-gradient(90deg,rgb(255_255_255/0.025)_0_2px,transparent_2px_14px)]">
       <p className="sr-only">Drag the papers around. Select one to read it.</p>
       {papers.map((paper, index) => {
         const spot = spots[index % spots.length];

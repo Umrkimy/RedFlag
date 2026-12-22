@@ -66,7 +66,7 @@ export function PageShell({ username, wide, children }: { username?: string; wid
         initial={reduceMotion ? false : { opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18 }}
-        className={wide ? "mx-auto max-w-[112rem] px-4 py-6 sm:px-6" : "mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12"}
+        className={wide ? "mx-auto max-w-[160rem] px-4 py-6 sm:px-6" : "mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12"}
       >
         {error && (
           <div className="mb-4">
