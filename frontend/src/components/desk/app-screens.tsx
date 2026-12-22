@@ -61,11 +61,15 @@ function WhatsApp({ content }: { content: string }) {
 }
 
 function Telegram({ content }: { content: string }) {
-  const all = lines(content);
   const group = content.match(/^\[([^\]]+)\]/)?.[1] ?? "Group";
-  const pinned = /pinned/i.test(content);
-  const sender = (all[0]?.who ?? "").replace(/^\[[^\]]+\]\s*/, "").replace(/^Pinned by\s*/i, "") || "Admin";
-  const body = all[0]?.who ? all.slice(1) : all;
+  const [head, ...restLines] = content.replace(/^\[[^\]]+\]\s*/, "").split("\n").filter((line) => line.trim());
+  const pinned = /^pinned by/i.test(head ?? "");
+  const headMatch = (head ?? "").match(/^(?:Pinned by\s+)?([^:]{1,40}):\s*(.*)$/i);
+  const sender = headMatch?.[1].trim() ?? "Admin";
+  const body: Line[] = [
+    ...(headMatch?.[2] ? [{ who: null, text: headMatch[2] }] : headMatch ? [] : [{ who: null, text: head ?? "" }]),
+    ...lines(restLines.join("\n")),
+  ];
   return (
     <div className="flex h-full min-h-[24rem] flex-col bg-[#cfe3c4] text-[#000]">
       <div className="flex items-center gap-2.5 bg-white px-3 py-2 shadow-sm">
@@ -235,11 +239,29 @@ export function AppScreen({ evidence }: { evidence: Evidence }) {
 }
 
 export function PhotoThumb({ content }: { content: string }) {
+  const amount = content.match(/RM[\d,.]+/)?.[0];
   return (
-    <span aria-hidden="true" className="pointer-events-none absolute inset-0 origin-top-left scale-[0.42] overflow-hidden">
-      <span className="block w-[238%]"><Receipt content={content} compact /></span>
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center bg-[#2a2a2e]">
+      <span className="block w-[68%] -rotate-3 rounded-[2px] bg-white px-1.5 py-2 text-center text-[#14213d] shadow-[0_4px_10px_rgb(0_0_0/0.5)]">
+        <span className="mx-auto mb-1 block size-3 rounded-full bg-[#1c8a4a]" />
+        <span className="block text-[7px] leading-tight">Transfer successful</span>
+        {amount && <span className="block font-mono text-[9px] font-semibold">{amount}</span>}
+        <span className="mt-1 block h-px bg-[#c9d3e3]" />
+        <span className="mt-0.5 block h-px w-2/3 bg-[#c9d3e3]" />
+      </span>
     </span>
   );
 }
+
+export const cameraRoll = [
+  "bg-[linear-gradient(160deg,#f6b26b,#e0607e_60%,#5b3a7a)]",
+  "bg-[radial-gradient(circle_at_40%_45%,#f3d9a4_0_22%,#b5652b_23%_34%,#e9e4da_35%)]",
+  "bg-[linear-gradient(#7fb3e6,#cfe6f7_55%,#5e8f4e_56%,#3f6e35)]",
+  "bg-[linear-gradient(135deg,#3b3f46,#8a8f99)]",
+  "bg-[radial-gradient(circle_at_50%_60%,#ffcf6e_0_18%,#d7462f_19%_30%,#f1ece2_31%)]",
+  "bg-[linear-gradient(#20324a,#4c6a8f_60%,#c9a46a)]",
+  "bg-[linear-gradient(120deg,#d4e7d0,#8fbf88)]",
+  "bg-[linear-gradient(200deg,#ece2d0,#c2a77d)]",
+];
 
 export const phoneSpots = new Set(["whatsapp", "telegram", "instagram", "messages", "bank", "gallery"]);
