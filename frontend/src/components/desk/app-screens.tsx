@@ -25,15 +25,17 @@ function Avatar({ name, color, className }: { name: string; color: string; class
 }
 
 function WhatsApp({ content }: { content: string }) {
-  const all = lines(content);
-  const contact = shortName(all.find(({ who }) => who && who.toLowerCase() !== "aina")?.who ?? "Unknown");
+  const group = content.match(/^\[([^\]]+)\]/)?.[1];
+  const all = lines(content.replace(/^\[[^\]]+\]\s*/, ""));
+  const people = [...new Set(all.map(({ who }) => who).filter((who): who is string => !!who && who.toLowerCase() !== "aina"))];
+  const contact = group ?? shortName(people[0] ?? "Unknown");
   return (
     <div className="flex h-full min-h-[24rem] flex-col bg-[#efeae2] font-sans text-[#111b21]">
       <div className="flex items-center gap-2.5 bg-[#f0f2f5] px-3 py-2 shadow-sm">
         <Avatar name={contact} color="#8696a0" />
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold">{contact}</span>
-          <span className="block text-xs text-[#667781]">last seen 5 days ago</span>
+          <span className="block truncate text-xs text-[#667781]">{group ? [...people, "You"].join(", ") : "last seen 5 days ago"}</span>
         </span>
       </div>
       <div className="flex-1 space-y-1.5 bg-[radial-gradient(rgb(0_0_0/0.045)_1px,transparent_1.5px)] bg-[length:14px_14px] p-3">
@@ -47,6 +49,7 @@ function WhatsApp({ content }: { content: string }) {
           const mine = line.who.toLowerCase() === "aina";
           return (
             <div key={index} className={cn("relative w-fit max-w-[85%] rounded-lg px-2.5 pt-1.5 pb-1 text-sm shadow-[0_1px_0.5px_rgb(11_20_26/0.13)]", mine ? "ml-auto rounded-tr-none bg-[#d9fdd3]" : "rounded-tl-none bg-white")}>
+              {group && !mine && <span className="block text-xs font-semibold text-[#1fa855]">{line.who}</span>}
               {line.text}
               <span className="float-right mt-1.5 -mb-0.5 ml-2 inline-flex items-center gap-0.5 text-[10px] text-[#667781]">
                 {stamp}
@@ -76,7 +79,7 @@ function Telegram({ content }: { content: string }) {
         <Avatar name={group} color="#3a95d5" />
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold">{group}</span>
-          <span className="block text-xs text-[#8a8a8a]">2,481 members, 112 online</span>
+          <span className="block text-xs text-[#8a8a8a]">{group === "Saved Messages" ? "Only you can see this" : "2,481 members, 112 online"}</span>
         </span>
       </div>
       {pinned && (
@@ -131,13 +134,18 @@ function Instagram({ evidence }: { evidence: Evidence }) {
       </div>
     );
   }
-  const [headline, ...rest] = evidence.content.split("\n").filter((line) => line.trim());
+  const all = evidence.content.split("\n").filter((line) => line.trim());
+  const account = all[0]?.match(/^@([\w.]+)(?:\s*\((\w+)\))?$/);
+  const [headline, ...rest] = account ? all.slice(1) : all;
+  const handle = account?.[1] ?? "instagram.user";
+  const verified = account?.[2]?.toLowerCase() === "verified";
+  const sponsored = account?.[2]?.toLowerCase() === "sponsored";
   return (
     <div className="h-full min-h-[24rem] bg-white text-[#262626]">
       <div className="flex items-center gap-2 px-3 py-2.5 text-sm font-semibold">
-        <Avatar name="Nexora" color="linear-gradient(45deg,#f09433,#dc2743,#bc1888)" className="size-8 text-xs" />
-        <span className="flex items-center gap-1">nexora.media <BadgeCheck aria-hidden="true" className="size-3.5 text-[#0095f6]" /></span>
-        <span className="ml-auto text-xs font-normal text-[#737373]">Sponsored</span>
+        <Avatar name={handle} color="linear-gradient(45deg,#f09433,#dc2743,#bc1888)" className="size-8 text-xs" />
+        <span className="flex items-center gap-1">{handle} {verified && <BadgeCheck aria-label="Verified" className="size-3.5 text-[#0095f6]" />}</span>
+        {sponsored && <span className="ml-auto text-xs font-normal text-[#737373]">Sponsored</span>}
       </div>
       <div className="grid aspect-square place-items-center bg-[linear-gradient(135deg,#ffd84d,#ff7a59)] p-6 text-center">
         <p className="font-serif text-2xl leading-tight font-semibold text-[#1d1300]">{headline}</p>
@@ -147,7 +155,7 @@ function Instagram({ evidence }: { evidence: Evidence }) {
         <Bookmark aria-hidden="true" className="ml-auto size-6" />
       </div>
       <p className="px-3 pt-1.5 text-sm font-semibold">4,218 likes</p>
-      <p className="px-3 pt-1 pb-3 text-sm"><span className="font-semibold">nexora.media</span> {rest.join(" ")}</p>
+      <p className="px-3 pt-1 pb-3 text-sm"><span className="font-semibold">{handle}</span> {rest.join(" ")}</p>
     </div>
   );
 }
@@ -215,7 +223,7 @@ function Photo({ content }: { content: string }) {
   const note = content.match(/^([\s\S]*?):\s*Transfer/)?.[1];
   return (
     <div className="flex h-full min-h-[24rem] flex-col bg-black text-white">
-      <p className="px-3 py-2 text-center text-xs text-white/70">Saved from Nexora Official Group</p>
+      <p className="px-3 py-2 text-center text-xs text-white/70">Photos</p>
       <div className="grid flex-1 place-items-center p-4">
         <div className="w-full max-w-[15rem] -rotate-2 overflow-hidden rounded-sm shadow-[0_8px_24px_rgb(0_0_0/0.6)] brightness-95 contrast-[1.05]">
           <Receipt content={content} compact />

@@ -20,7 +20,7 @@ const icons: Partial<Record<Spot, typeof Camera>> = {
 };
 
 function preview(item: Evidence) {
-  const line = item.content.replace(/^\[[^\]]+\]\s*/, "").split("\n").map((part) => part.trim()).find((part) => part && !part.endsWith(":")) ?? "";
+  const line = item.content.replace(/^\[[^\]]+\]\s*/, "").split("\n").map((part) => part.trim()).find((part) => part && !part.endsWith(":") && !/^@[\w.]+(\s*\(\w+\))?$/.test(part)) ?? "";
   return line.length > 60 ? line.slice(0, 58) + "…" : line;
 }
 

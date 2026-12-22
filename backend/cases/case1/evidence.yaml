@@ -10,6 +10,7 @@ items:
     location: aina_phone
     spot: instagram
     content: |
+      @nexora.media (Sponsored)
       PART-TIME JOB FOR STUDENTS! Earn RM300-RM800 per day from home.
       Just like and review products. No experience needed.
       Nexora Media Sdn Bhd. Limited slots! DM now or WhatsApp +60 11-2345 6789.
@@ -169,6 +170,7 @@ items:
     spot: whatsapp
     decoy: true
     content: |
+      [SE Class]
       Mr Tan: Tomorrow's Software Testing class moves to Lab 3.
       Hafiz: Noted sir.
       Aina: Noted, thank you sir.
@@ -181,6 +183,7 @@ items:
     spot: instagram
     decoy: true
     content: |
+      @unikl.official (verified)
       Convocation week schedule is out!
       Check the student portal for your hall and seat number.
     purpose: Decoy. An official university post.
