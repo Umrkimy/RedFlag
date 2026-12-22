@@ -19,6 +19,10 @@ class CaseReport(Base):
     wrong_tags: Mapped[int]
     questions_correct: Mapped[int]
     score: Mapped[int]
+    wrong_bags: Mapped[int] = mapped_column(default=0, server_default="0")
+    timeline: Mapped[list[str] | None] = mapped_column(JSON)
+    timeline_correct: Mapped[int | None]
+    pins: Mapped[list[dict] | None] = mapped_column(JSON)
     submitted_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

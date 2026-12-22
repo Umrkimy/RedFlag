@@ -47,7 +47,7 @@ function Score({ score }: { score: number }) {
   );
 }
 
-function Stamp() {
+function Stamp({ rank }: { rank: string }) {
   const reduced = useReducedMotion();
   return (
     <motion.p
@@ -57,7 +57,7 @@ function Stamp() {
       transition={{ delay: 0.75, duration: 0.28, ease: [0.7, 0, 0.84, 0] }}
       className="pixel pointer-events-none absolute top-6 right-6 border-4 border-double border-red px-3 py-1 text-xl text-[#ff5a4f] uppercase sm:top-10 sm:right-10 sm:text-2xl"
     >
-      Case closed
+      {rank || "Case closed"}
     </motion.p>
   );
 }
@@ -166,17 +166,36 @@ function CaseResult({ sessionId }: { sessionId: string }) {
       {result.data && (
         <>
           <Card className="relative overflow-hidden">
-            <Stamp />
+            <Stamp rank={result.data.rank} />
+            <p className="sr-only">Detective rank: {result.data.rank}</p>
             <h2 className="text-xl font-semibold">Investigation score</h2>
             <Score score={result.data.score} />
-            <dl className="grid grid-cols-3 gap-3 text-sm">
+            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
               <div><dt className="text-muted">Flags found</dt><dd className="mt-1 font-mono font-semibold">{result.data.flags_found} / {result.data.flags_total}</dd></div>
               <div><dt className="text-muted">Wrong tags</dt><dd className="mt-1 font-mono font-semibold">{result.data.wrong_tags}</dd></div>
+              <div><dt className="text-muted">Wrong bags</dt><dd className="mt-1 font-mono font-semibold">{result.data.wrong_bags}</dd></div>
               <div><dt className="text-muted">Report answers correct</dt><dd className="mt-1 font-mono font-semibold">{result.data.questions_correct} / {result.data.questions.length}</dd></div>
+              {result.data.timeline_correct != null && (
+                <div><dt className="text-muted">Timeline in the right place</dt><dd className="mt-1 font-mono font-semibold">{result.data.timeline_correct} / {result.data.timeline_total}</dd></div>
+              )}
             </dl>
+            <p className="mt-4 text-sm text-muted">Rank comes from your score. Five or more wrong tags and bags drop it one level.</p>
           </Card>
+          {result.data.pins.length > 0 && (
+            <Card>
+              <h2 className="text-xl font-semibold">Statements you quoted</h2>
+              <ul className="mt-3 space-y-2">
+                {result.data.pins.map((pin, index) => (
+                  <li key={index}><span className="font-semibold">{pin.who}:</span> “{pin.text}”</li>
+                ))}
+              </ul>
+            </Card>
+          )}
           <CaseDebrief sessionId={sessionId} result={result.data} />
-          <Button onClick={() => router.push("/post-test")}>Continue to post-test</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => router.push("/post-test")}>Continue to post-test</Button>
+            <Button variant="secondary" onClick={() => router.push("/leaderboard")}>Leaderboard</Button>
+          </div>
         </>
       )}
     </section>

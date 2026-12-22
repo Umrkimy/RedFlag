@@ -1,12 +1,15 @@
+import random
+
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app.models import CaseReport, GameSession, Tag
+from app.models import CaseReport, GameSession, Tag, Unlock
 from app.schemas.answer_key import AnswerKey
 from app.schemas.board import (
     BoardOut,
     FlagOption,
     FlagResult,
+    Pin,
     QuestionOut,
     QuestionResult,
     ResultOut,
@@ -19,6 +22,9 @@ FLAG_POINTS = 60
 QUESTION_POINTS = 40
 WRONG_TAG_PENALTY = 2
 MIN_TAGS = 3
+RANKS = ["Rookie", "Investigator", "Detective", "Senior Detective"]
+RANK_CUTS = (40, 65, 85)
+RANK_MISTAKES = 5
 
 
 class UnknownFlagError(Exception):
@@ -80,6 +86,7 @@ def board(db: Session, game: GameSession) -> BoardOut:
         flags=sorted(options, key=lambda f: f.label),
         tags=[TagOut.model_validate(t) for t in tags(db, game)],
         questions=[QuestionOut.model_validate(q.model_dump()) for q in key.questions],
+        timeline=random.Random(str(game.id)).sample(key.timeline, len(key.timeline)),
     )
 
 
@@ -136,28 +143,77 @@ def check_answers(key: AnswerKey, answers: dict[str, str]) -> None:
             raise InvalidAnswerError(question_id)
 
 
-def submit_report(db: Session, game: GameSession, answers: dict[str, str]) -> ResultOut:
+def check_timeline(key: AnswerKey, timeline: list[str]) -> None:
+    if timeline and sorted(timeline) != sorted(e.id for e in key.timeline):
+        raise InvalidAnswerError("timeline")
+
+
+def timeline_correct(key: AnswerKey, timeline: list[str] | None) -> int | None:
+    if not timeline:
+        return None
+    return sum(a == e.id for a, e in zip(timeline, key.timeline, strict=True))
+
+
+def rank(score: int, mistakes: int) -> str:
+    level = sum(score >= cut for cut in RANK_CUTS)
+    if mistakes >= RANK_MISTAKES:
+        level = max(0, level - 1)
+    return RANKS[level]
+
+
+def wrong_bags(db: Session, game: GameSession) -> int:
+    query = select(func.count()).where(
+        Unlock.session_id == game.id, Unlock.key.startswith("misbag:")
+    )
+    return db.scalar(query) or 0
+
+
+def _full_result(
+    key: AnswerKey,
+    tagged: list[tuple[str, str]],
+    report: CaseReport,
+) -> ResultOut:
+    result = score(key, tagged, report.answers)
+    result.wrong_bags = report.wrong_bags
+    result.timeline_correct = timeline_correct(key, report.timeline)
+    result.timeline_total = len(key.timeline)
+    result.rank = rank(result.score, result.wrong_tags + report.wrong_bags)
+    result.pins = [Pin.model_validate(p) for p in report.pins or []]
+    return result
+
+
+def submit_report(
+    db: Session,
+    game: GameSession,
+    answers: dict[str, str],
+    timeline: list[str] | None = None,
+    pins: list[Pin] | None = None,
+) -> ResultOut:
     tagged = [(t.evidence_id, t.flag_id) for t in tags(db, game)]
     if len(tagged) < MIN_TAGS:
         raise NotEnoughTagsError
     key = load_answer_key(game.case_id)
     check_answers(key, answers)
-    result = score(key, tagged, answers)
+    check_timeline(key, timeline or [])
+    scored = score(key, tagged, answers)
 
-    db.add(
-        CaseReport(
-            session_id=game.id,
-            answers=answers,
-            flags_found=result.flags_found,
-            flags_total=result.flags_total,
-            wrong_tags=result.wrong_tags,
-            questions_correct=result.questions_correct,
-            score=result.score,
-        )
+    report = CaseReport(
+        session_id=game.id,
+        answers=answers,
+        flags_found=scored.flags_found,
+        flags_total=scored.flags_total,
+        wrong_tags=scored.wrong_tags,
+        questions_correct=scored.questions_correct,
+        score=scored.score,
+        wrong_bags=wrong_bags(db, game),
+        timeline=timeline or None,
+        timeline_correct=timeline_correct(key, timeline),
+        pins=[p.model_dump() for p in pins or []],
     )
+    db.add(report)
     game.finished_at = func.now()
     db.commit()
-    return result
+    return _full_result(key, tagged, report)
 
 
 def result(db: Session, game: GameSession) -> ResultOut | None:
@@ -165,6 +221,6 @@ def result(db: Session, game: GameSession) -> ResultOut | None:
     if report is None:
         return None
     key = load_answer_key(game.case_id)
-    return score(
-        key, [(t.evidence_id, t.flag_id) for t in tags(db, game)], report.answers
+    return _full_result(
+        key, [(t.evidence_id, t.flag_id) for t in tags(db, game)], report
     )

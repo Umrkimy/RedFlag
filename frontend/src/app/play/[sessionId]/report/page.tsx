@@ -7,12 +7,15 @@ import { Button } from "@/components/button";
 import { ErrorText } from "@/components/error-text";
 import { GuardedPage } from "@/components/guarded-page";
 import { LoadFeedback } from "@/components/load-feedback";
+import type { Pin } from "@/components/desk/interview-room";
 import { QuizForm, type QuizAnswers } from "@/components/quiz-form";
+import { TimelinePuzzle } from "@/components/timeline-puzzle";
 import { api } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api-error";
 import { clearCase } from "@/lib/case-progress";
 import { useCaseRoutes } from "@/lib/case-routes";
 import { useApiData } from "@/lib/use-api-data";
+import { useStored } from "@/lib/use-stored";
 
 function Report({ sessionId }: { sessionId: string }) {
   const router = useRouter();
@@ -27,6 +30,9 @@ function Report({ sessionId }: { sessionId: string }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const finished = board.data?.finished;
+  const [pins] = useStored<Pin[]>(`redflag_pins_${sessionId}`, []);
+  const [timeline, setTimeline] = useState<string[] | null>(null);
+  const order = timeline ?? board.data?.timeline.map(({ id }) => id) ?? [];
 
   useEffect(() => {
     if (finished) {
@@ -42,7 +48,7 @@ function Report({ sessionId }: { sessionId: string }) {
     try {
       const result = await api.POST("/sessions/{session_id}/report", {
         params: { path: { session_id: sessionId } },
-        body: { answers },
+        body: { answers, timeline: order, pins },
       });
       if (result.data) {
         clearCase(sessionId);
@@ -73,6 +79,22 @@ function Report({ sessionId }: { sessionId: string }) {
       {board.data && !finished && board.data.tags.length >= board.data.min_tags && (
         <>
           <p className="mt-2 text-muted">You tagged {board.data.tags.length} red {board.data.tags.length === 1 ? "flag" : "flags"}.</p>
+          {board.data.timeline.length > 0 && <TimelinePuzzle events={board.data.timeline} order={order} onChange={setTimeline} />}
+          <section aria-labelledby="pins-title" className="pixel-panel mt-4 p-5">
+            <h2 id="pins-title" className="text-lg font-semibold">Statements you pinned</h2>
+            {pins.length === 0 ? (
+              <p className="mt-1 text-sm text-muted">You didn’t pin anything. Pin lines in interviews to quote them in your report.</p>
+            ) : (
+              <>
+                <p className="mt-1 text-sm text-muted">These go into your report as quotes.</p>
+                <ul className="mt-3 space-y-2">
+                  {pins.map((pin, index) => (
+                    <li key={index} className="text-sm"><span className="font-semibold">{pin.who}:</span> “{pin.text}”</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
           <QuizForm
             questions={board.data.questions}
             submitLabel="Review submission"
