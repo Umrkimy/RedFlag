@@ -65,14 +65,14 @@ export default function ConsentPage() {
               <p>The study does not collect personal information. You can stop at any time.</p>
             </div>
             <form onSubmit={submitConsent} className="mt-6 space-y-4">
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-line bg-soft px-4 py-2 text-sm font-medium">
+              <label className="pixel-choice flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2 text-sm font-medium">
                 <input
                   type="checkbox"
                   checked={agreed}
                   onChange={(event) => setAgreed(event.target.checked)}
                   disabled={submitting}
                   required
-                  className="size-4 accent-red focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red"
+                  className="size-4 accent-[#f5c77a] focus-visible:outline-none"
                 />
                 I agree
               </label>

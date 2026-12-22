@@ -75,6 +75,13 @@ body {
 @layer base {
   h1,
   h2 {
+    font-family: var(--font-pixel), var(--font-mono);
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    line-height: 1.25;
+  }
+
+  .paper :is(h1, h2) {
     font-family: var(--font-serif);
     font-weight: 600;
     letter-spacing: -0.01em;
@@ -169,4 +176,81 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .chroma, .crt, .motion-loop, .motion-loop * { animation: none !important; }
+}
+
+.pixel-panel {
+  background: rgb(21 17 13 / 0.94);
+  color: var(--color-ink);
+  clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
+  box-shadow: inset 0 0 0 4px #6b5639, inset 0 0 0 8px #120d0b, inset 0 12px 0 8px rgb(255 214 150 / 0.04);
+}
+
+.pixel-btn {
+  font-family: var(--font-pixel), var(--font-mono);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-radius: 0;
+  clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px));
+  box-shadow: inset -3px -3px 0 rgb(0 0 0 / 0.38), inset 3px 3px 0 rgb(255 255 255 / 0.16);
+  transition: transform 80ms steps(1), filter 120ms ease-out;
+}
+
+.pixel-btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 3px 3px 0 rgb(0 0 0 / 0.38), inset -3px -3px 0 rgb(255 255 255 / 0.1);
+}
+
+.pixel-btn:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--color-lamp), inset -3px -3px 0 rgb(0 0 0 / 0.38);
+}
+
+.pixel-input {
+  min-height: 2.75rem;
+  width: 100%;
+  border: 2px solid #6b5639;
+  border-radius: 0;
+  background: #0d0a08;
+  color: var(--color-ink);
+  padding: 0.5rem 0.75rem;
+}
+
+.pixel-input::placeholder {
+  color: #8f846f;
+}
+
+.pixel-input:focus-visible {
+  outline: none;
+  border-color: var(--color-lamp);
+  box-shadow: 0 0 0 3px rgb(245 199 122 / 0.25);
+}
+
+.pixel-input:disabled {
+  opacity: 0.6;
+}
+
+.pixel-choice {
+  border: 2px solid #4a3e31;
+  background: rgb(0 0 0 / 0.3);
+  border-radius: 0;
+  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+}
+
+.pixel-choice:hover {
+  border-color: #8a7350;
+}
+
+.pixel-choice:has(:checked) {
+  border-color: var(--color-lamp);
+  background: #3a2c1a;
+}
+
+.pixel-choice:has(:focus-visible) {
+  outline: 3px solid var(--color-lamp);
+  outline-offset: 2px;
 }

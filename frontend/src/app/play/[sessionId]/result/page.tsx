@@ -55,7 +55,7 @@ function Stamp() {
       initial={reduced ? false : { opacity: 0, scale: 2.4, rotate: -4 }}
       animate={{ opacity: 0.88, scale: 1, rotate: -11 }}
       transition={{ delay: 0.75, duration: 0.28, ease: [0.7, 0, 0.84, 0] }}
-      className="pointer-events-none absolute top-6 right-4 rounded-sm border-4 border-double border-red px-3 py-1 font-serif text-2xl font-semibold tracking-wider text-red uppercase mix-blend-multiply sm:top-8 sm:right-8 sm:text-3xl"
+      className="pixel pointer-events-none absolute top-6 right-6 border-4 border-double border-red px-3 py-1 text-xl text-[#ff5a4f] uppercase sm:top-10 sm:right-10 sm:text-2xl"
     >
       Case closed
     </motion.p>
@@ -107,7 +107,7 @@ function CaseDebrief({ sessionId, result }: { sessionId: string; result: Schemas
           {flags.map((flag) => (
             <li key={flag.id} className="py-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={cn("rounded-sm px-2 py-0.5 text-sm font-medium", flag.found ? "bg-green-soft text-green" : "bg-red-soft text-red")}>
+                <span className={cn("rounded-sm px-2 py-0.5 text-sm font-medium", flag.found ? "bg-[#1d3a26] text-[#8fe0a8]" : "bg-[#3a1614] text-[#ffb4ab]")}>
                   {flag.found ? "Found" : "Missed"}
                 </span>
                 <h3 className="font-semibold">{flag.label}</h3>

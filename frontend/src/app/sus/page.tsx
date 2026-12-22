@@ -69,7 +69,7 @@ function Survey() {
                 <legend className="mb-2 font-medium">{index + 1}. {text}</legend>
                 <div className="grid max-w-sm grid-cols-5 gap-1 sm:gap-2">
                   {choices.map(({ value, label }) => (
-                    <label key={value} className="relative grid min-h-11 cursor-pointer place-items-center rounded-md border border-line font-medium has-checked:border-red has-checked:bg-red-soft has-focus-visible:outline-2 has-focus-visible:outline-red" title={label}>
+                    <label key={value} className="pixel-choice relative grid min-h-11 cursor-pointer place-items-center font-medium" title={label}>
                       <input
                         type="radio"
                         name={formId + id}

@@ -82,7 +82,7 @@ function Report({ sessionId }: { sessionId: string }) {
         ref={dialog}
         aria-labelledby="confirm-report-title"
         onCancel={(event) => { if (submitting) event.preventDefault(); }}
-        className="m-auto w-[min(90vw,27rem)] paper rounded-sm border border-line bg-paper p-6 text-ink shadow-lifted backdrop:bg-black/60"
+        className="pixel-panel m-auto w-[min(90vw,27rem)] p-8 backdrop:bg-black/70"
       >
         <h2 id="confirm-report-title" className="text-lg font-semibold">Submit your report?</h2>
         <p className="my-4 text-muted">You can’t change anything after submitting.</p>

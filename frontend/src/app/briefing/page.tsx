@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { CityBackdrop } from "@/components/ambient/city-backdrop";
 import { Button } from "@/components/button";
 import { ErrorText } from "@/components/error-text";
 import { GuardedPage } from "@/components/guarded-page";
@@ -41,7 +40,6 @@ function Briefing({ username }: { username: string }) {
 
   return (
     <div className="relative z-10 mx-auto grid min-h-[calc(100dvh-12rem)] max-w-4xl content-center">
-      <CityBackdrop />
       <div className="relative z-10">
       <div className="pixel ml-6 inline-block rounded-t-md bg-manila px-5 pt-2 pb-1 text-xs text-[#4a3d1f]">
         Case 01 · Nexora Media
