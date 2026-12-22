@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, FileStack, Lightbulb, Paperclip, Pin as PinIcon, Send, Users, X } from "lucide-react";
+import { BookOpen, CircleHelp, FileStack, Lightbulb, Paperclip, Pin as PinIcon, Send, Users, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -74,7 +74,7 @@ function useWide() {
   return useSyncExternalStore(subscribeWide, () => window.matchMedia("(min-width: 1024px)").matches, () => true);
 }
 
-function Investigation({ sessionId }: { sessionId: string }) {
+function Investigation({ sessionId, username }: { sessionId: string; username: string }) {
   const router = useRouter();
   const { casePath, redirectFor } = useCaseRoutes(sessionId);
   const wide = useWide();
@@ -113,6 +113,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
   const [roomOpen, setRoomOpen] = useState(false);
   const [showBoard, setShowBoard] = useState(useSearchParams().get("board") === "1");
   const [hintOpen, setHintOpen] = useState(false);
+  const [tourRun, setTourRun] = useState(0);
   const [loadingSpot, setLoadingSpot] = useState<Spot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -357,6 +358,9 @@ function Investigation({ sessionId }: { sessionId: string }) {
           <Button data-tour="hint" variant="secondary" aria-expanded={hintOpen} onClick={() => setHintOpen(!hintOpen)}>
             <Lightbulb aria-hidden="true" className="size-4" /> Hint
           </Button>
+          <Button variant="secondary" onClick={() => setTourRun((run) => run + 1)}>
+            <CircleHelp aria-hidden="true" className="size-4" /> Tour
+          </Button>
           <span aria-hidden="true" className="mx-1 hidden w-px self-stretch bg-line sm:block" />
           <Button data-tour="interview" variant="secondary" aria-haspopup="dialog" onClick={() => setRoomOpen(true)} className="bg-[#2d5f8a] text-white">
             <Users aria-hidden="true" className="size-4" /> Interview
@@ -507,12 +511,12 @@ function Investigation({ sessionId }: { sessionId: string }) {
       )}
       <InterviewScene open={roomOpen} onClose={() => setRoomOpen(false)} sessionId={sessionId} evidence={evidence} pins={pins} onPin={pin} onNotice={notify} />
       <Toast notice={notice} onDone={clearNotice} />
-      {collected.data && !showBoard && <Tutorial steps={tour} />}
+      {collected.data && !showBoard && <Tutorial key={tourRun} steps={tour} user={username} replay={tourRun > 0} />}
     </section>
   );
 }
 
 export default function InvestigationPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
-  return <GuardedPage wide>{() => <Investigation key={sessionId} sessionId={sessionId} />}</GuardedPage>;
+  return <GuardedPage wide>{(user) => <Investigation key={sessionId} sessionId={sessionId} username={user.username} />}</GuardedPage>;
 }
