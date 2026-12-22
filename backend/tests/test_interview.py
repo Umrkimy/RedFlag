@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from app.services import game
 from app.services.truth_sheet import load_truth_sheet
+from tests.conftest import collect_everything
 
 SECRET = load_truth_sheet("case1", "victim").hides[0].fact
 RECEIPT = "ev_bank_transfer_receipt"
@@ -22,11 +23,13 @@ class FakeLLM:
 class Game:
     def __init__(self, client: TestClient):
         self.client = client
-        session_id = client.post("/sessions", json={"case_id": "case1"}).json()["id"]
-        self.url = f"/sessions/{session_id}"
+        self.session_id = client.post("/sessions", json={"case_id": "case1"}).json()[
+            "id"
+        ]
+        self.url = f"/sessions/{self.session_id}"
 
-    def explore(self, location="aina_phone"):
-        return self.client.post(f"{self.url}/explore", json={"location": location})
+    def explore(self):
+        collect_everything(self.client, self.session_id)
 
     def chat(self, message="Hi", character_id="victim"):
         return self.client.post(

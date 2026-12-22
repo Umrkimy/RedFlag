@@ -31,6 +31,9 @@ class Evidence(BaseModel):
     spot: Spot
     content: str
     purpose: str
+    decoy: bool = False
+    search: list[str] = []
+    reveal_after: str | None = None
 
     @model_validator(mode="after")
     def check_spot(self):
@@ -49,7 +52,7 @@ class EvidenceOut(BaseModel):
 
 class EvidenceCatalogue(BaseModel):
     items: list[Evidence]
-    locks: dict[Location, str] = {}
+    locks: dict[str, str] = {}
 
     @model_validator(mode="after")
     def check_unique_ids(self):
@@ -58,6 +61,23 @@ class EvidenceCatalogue(BaseModel):
         if duplicates:
             raise ValueError(f"duplicate evidence ids: {sorted(duplicates)}")
         return self
+
+    @model_validator(mode="after")
+    def check_locks_and_reveals(self):
+        places = set(SPOTS) | set().union(*SPOTS.values())
+        unknown = set(self.locks) - places
+        if unknown:
+            raise ValueError(f"locks on unknown places: {sorted(unknown)}")
+        real = {item.id for item in self.items if not item.decoy}
+        for item in self.items:
+            if item.reveal_after and item.reveal_after not in real:
+                raise ValueError(
+                    f"{item.id}: reveal_after {item.reveal_after} is not real evidence"
+                )
+        return self
+
+    def find(self, evidence_id: str) -> Evidence | None:
+        return next((item for item in self.items if item.id == evidence_id), None)
 
     def ids(self) -> set[str]:
         return {item.id for item in self.items}

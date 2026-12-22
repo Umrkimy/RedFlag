@@ -20,7 +20,14 @@ from app.schemas.chat import (
     PresentRequest,
 )
 from app.schemas.evidence import EvidenceOut
-from app.schemas.game_session import ExploreRequest, SessionCreate, SessionOut
+from app.schemas.game_session import (
+    CollectOut,
+    CollectRequest,
+    ExploreRequest,
+    SearchRequest,
+    SessionCreate,
+    SessionOut,
+)
 from app.services import assessment, board, debrief, game
 from app.services.evidence import load_evidence
 
@@ -72,6 +79,26 @@ def create_session(req: SessionCreate, user: CurrentUser, db: DbSession):
 def explore(req: ExploreRequest, current: ActiveGame, db: DbSession):
     try:
         return game.explore(db, current, req.location, req.spot, req.code)
+    except game.LockedError:
+        raise HTTPException(status_code=403, detail="Locked") from None
+
+
+@router.post("/sessions/{session_id}/collect", response_model=CollectOut)
+def collect(req: CollectRequest, current: ActiveGame, db: DbSession):
+    try:
+        correct = game.collect(db, current, req.evidence_id)
+    except game.UnknownEvidenceError:
+        raise HTTPException(status_code=404, detail="Evidence not found") from None
+    except game.NotFoundYetError:
+        raise HTTPException(status_code=403, detail="Not found yet") from None
+    points_left = board.board(db, current).points_left
+    return CollectOut(correct=correct, points_left=points_left)
+
+
+@router.post("/sessions/{session_id}/search", response_model=list[EvidenceOut])
+def search(req: SearchRequest, current: ActiveGame, db: DbSession):
+    try:
+        return game.search(db, current, req.query)
     except game.LockedError:
         raise HTTPException(status_code=403, detail="Locked") from None
 

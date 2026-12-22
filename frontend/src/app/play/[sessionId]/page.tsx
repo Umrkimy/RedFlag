@@ -85,6 +85,9 @@ function Investigation({ sessionId }: { sessionId: string }) {
   const boardState = board.data;
 
   const [discoveries, setDiscoveries] = useState<Evidence[]>([]);
+  const [spotItems, setSpotItems] = useState<Record<string, Evidence[]>>({});
+  const [lockedSpots, setLockedSpots] = useState<Spot[]>([]);
+  const [misbagged, setMisbagged] = useStored<string[]>(key("misbag"), []);
   const [openedApps, setOpenedApps] = useStored<Spot[]>(key("apps"), []);
   const [read, setRead] = useStored<string[]>(key("read"), []);
   const [laptopCode, setLaptopCode] = useStored<string | null>(key("laptop"), null);
@@ -104,6 +107,8 @@ function Investigation({ sessionId }: { sessionId: string }) {
 
   const evidence = [...new Map([...(collected.data ?? []), ...discoveries].map((item) => [item.id, item])).values()];
   const selected = evidence.find(({ id }) => id === selectedId);
+  const bagged = evidence.map(({ id }) => id);
+  const bagging = { bagged, misbagged, onBag: bag };
 
   useEffect(() => {
     if (collected.status === 409 || boardState?.finished) router.replace(casePath + "/result");
@@ -130,14 +135,20 @@ function Investigation({ sessionId }: { sessionId: string }) {
         body: { location, spot, code },
       });
       if (result.data) {
-        const known = new Set(evidence.map(({ id }) => id));
-        const fresh = result.data.filter(({ id }) => !known.has(id));
-        setDiscoveries((previous) => [...previous, ...fresh]);
-        if (fresh.length === 1) notify("New evidence: " + fresh[0].title);
-        else if (fresh.length > 1) notify(`${fresh.length} new pieces of evidence`);
+        const found = result.data;
+        setSpotItems((previous) => {
+          const next = { ...previous };
+          if (spot) next[spot] = found.filter((item) => item.spot === spot);
+          else for (const item of found) next[item.spot] = [...(next[item.spot] ?? []).filter(({ id }) => id !== item.id), item];
+          return next;
+        });
+        if (spot) setLockedSpots((previous) => previous.filter((entry) => entry !== spot));
         return true;
       }
-      if (result.response.status === 403) return false;
+      if (result.response.status === 403) {
+        if (spot) setLockedSpots((previous) => [...new Set([...previous, spot])]);
+        return false;
+      }
       if (!redirectFor(result.response, result.error)) setError(apiErrorMessage(result.error, "Couldn’t search there. Try again."));
     } catch {
       setError("Couldn’t reach RedFlag. Try again.");
@@ -146,17 +157,26 @@ function Investigation({ sessionId }: { sessionId: string }) {
   }
 
   async function openApp(spot: Spot) {
-    if (openedApps.includes(spot)) return;
     setLoadingSpot(spot);
     if (await explore("aina_phone", spot)) setOpenedApps((previous) => [...new Set([...previous, spot])]);
     setLoadingSpot(null);
   }
 
+  async function unlockSpot(spot: Spot, code: string) {
+    const ok = await explore("aina_phone", spot, code);
+    if (ok) {
+      setOpenedApps((previous) => [...new Set([...previous, spot])]);
+      notify(phoneApps.find((entry) => entry.spot === spot)?.label + " unlocked");
+    }
+    return ok;
+  }
+
   function openProp(id: "phone" | "laptop" | "papers") {
     focusWindow(id);
-    if (id === "papers" && !openedApps.includes("papers")) {
+    if (id === "papers") {
       void explore("desk").then((ok) => { if (ok) setOpenedApps((previous) => [...new Set([...previous, "papers" as Spot])]); });
     }
+    if (id === "laptop" && laptopCode) void explore("aina_laptop");
   }
 
   async function unlock(code: string) {
@@ -166,6 +186,47 @@ function Investigation({ sessionId }: { sessionId: string }) {
       notify("Laptop unlocked");
     }
     return ok;
+  }
+
+  async function search(query: string): Promise<Evidence[] | null> {
+    try {
+      const result = await api.POST("/sessions/{session_id}/search", {
+        params: { path: { session_id: sessionId } },
+        body: { query },
+      });
+      if (result.data) {
+        const found = result.data;
+        if (found.length) setSpotItems((previous) => ({ ...previous, browser: [...(previous.browser ?? []).filter(({ id }) => !found.some((hit) => hit.id === id)), ...found] }));
+        return found;
+      }
+      if (!redirectFor(result.response, result.error)) setError(apiErrorMessage(result.error, "Couldn’t search. Try again."));
+    } catch {
+      setError("Couldn’t reach RedFlag. Try again.");
+    }
+    return null;
+  }
+
+  async function bag(item: Evidence) {
+    try {
+      const result = await api.POST("/sessions/{session_id}/collect", {
+        params: { path: { session_id: sessionId } },
+        body: { evidence_id: item.id },
+      });
+      if (result.data) {
+        if (result.data.correct) {
+          setDiscoveries((previous) => [...previous.filter(({ id }) => id !== item.id), item]);
+          notify("Bagged: " + item.title);
+        } else {
+          setMisbagged((previous) => [...new Set([...previous, item.id])]);
+          notify("Nothing suspicious there. −1 investigation point", "break");
+        }
+        void queryClient.invalidateQueries({ queryKey: ["board", sessionId] });
+        return;
+      }
+      if (!redirectFor(result.response, result.error)) setError(apiErrorMessage(result.error, "Couldn’t bag that. Try again."));
+    } catch {
+      setError("Couldn’t reach RedFlag. Try again.");
+    }
   }
 
   function markRead(item: Evidence) {
@@ -193,15 +254,15 @@ function Investigation({ sessionId }: { sessionId: string }) {
   const windowBody: Record<WindowId, () => ReactNode> = {
     phone: () => (
       <div className="h-full bg-[#17120e] p-4">
-        <Phone evidence={evidence} opened={openedApps} read={read} loadingSpot={loadingSpot} onOpenApp={(spot) => void openApp(spot)} onRead={markRead} />
+        <Phone spotItems={spotItems} locked={lockedSpots} opened={openedApps} read={read} loadingSpot={loadingSpot} onOpenApp={(spot) => void openApp(spot)} onUnlock={unlockSpot} onRead={markRead} {...bagging} />
       </div>
     ),
     laptop: () => (
       <div className="h-full bg-[radial-gradient(ellipse_at_50%_0%,#3a3b40,#1c1d20_70%)] p-4">
-        <Laptop unlocked={Boolean(laptopCode)} evidence={evidence} read={read} onUnlock={unlock} onRead={markRead} />
+        <Laptop unlocked={Boolean(laptopCode)} pages={spotItems.browser ?? []} read={read} onUnlock={unlock} onSearch={search} onRead={markRead} {...bagging} />
       </div>
     ),
-    papers: () => <Papers evidence={evidence} read={read} onRead={markRead} />,
+    papers: () => <Papers papers={spotItems.papers ?? []} read={read} onRead={markRead} {...bagging} />,
     evidence: () => (
       <div className="paper min-h-full bg-paper p-4">
         {selected ? (
@@ -295,7 +356,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
               >
                 <h2 className="text-lg">Evidence</h2>
                 <p className="mb-3 text-xs text-muted">Click to read. Show them to people in the Interview room.</p>
-                {evidence.length === 0 && <p className="text-sm text-muted">Search Aina’s things on the desk.</p>}
+                {evidence.length === 0 && <p className="text-sm text-muted">Open Aina’s things and bag anything suspicious.</p>}
                 <ul className="space-y-1.5">
                   <AnimatePresence initial={false}>
                     {evidence.map((item) => (

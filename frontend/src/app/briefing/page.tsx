@@ -64,9 +64,10 @@ function CaseOne({ username }: { username: string }) {
                 paid money. Now the recruiter has stopped replying.
               </p>
               <p className="text-muted">
-                Search Aina’s phone, laptop, and desk. Interview Aina, Danial, and Mira to understand what
-                happened. Use your 15 investigation points to tag red flags. A wrong tag costs two points
-                from your final score. Submit a case report when you’re ready.
+                Search Aina’s phone, laptop, and desk, and bag only what looks suspicious. Some things are
+                locked: look for clues. Interview Aina, Danial, and Mira to understand what happened. You have
+                15 investigation points: each red-flag tag uses one, and so does a wrong bag. A wrong tag also
+                costs two points from your final score. Submit a case report when you’re ready.
               </p>
             </div>
             <div className="mt-8 space-y-4">

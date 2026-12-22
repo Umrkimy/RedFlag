@@ -1,5 +1,7 @@
 locks:
   aina_laptop: "1407"
+  telegram: "NXR2026"
+  bank: "124031"
 
 items:
   - id: ev_job_ad
@@ -44,6 +46,7 @@ items:
       Recruiter (Sarah HR): Congratulations, you are selected!
       Recruiter: Please pay RM800 registration and training fee today. Slots are almost full.
       Recruiter: Don't tell your family or friends first. Wait until you earn, then surprise them.
+      Recruiter: Join our official Telegram group for your tasks. Invite code: NXR2026
       Aina: Ok I will transfer now.
       (Last message from the recruiter was 5 days ago.)
     purpose: Shows an upfront fee, pressure, secrecy and the recruiter going silent. Unlocks Aina's secret about keeping quiet.
@@ -85,6 +88,7 @@ items:
     title: SSM company search result
     kind: web
     location: aina_laptop
+    search: ["nexora media sdn bhd", "nexora media", "nexora"]
     spot: browser
     content: |
       Search: "Nexora Media Sdn Bhd"
@@ -106,8 +110,139 @@ items:
     title: Receipt posted by Mira in the group
     kind: receipt
     location: aina_phone
+    reveal_after: ev_payout_history
     spot: gallery
     content: |
       mira_m posted a photo (deleted 1 minute later, still visible in Aina's saved media):
       Transfer successful. Amount: RM2,000.00. Reference: VIP upgrade.
     purpose: Unlocks Mira's secret about the RM2,000 VIP upgrade. Teaches the pay-to-upgrade task scam tactic.
+
+  - id: dc_mum_chat
+    title: WhatsApp chat with Mama
+    kind: chat
+    location: aina_phone
+    spot: whatsapp
+    decoy: true
+    content: |
+      Mama: Dah makan?
+      Aina: Dah ma, nasi lemak dekat kafe.
+      Mama: Jangan tidur lambat. Exam minggu depan kan?
+    purpose: Decoy. A normal family chat.
+
+  - id: dc_class_group
+    title: WhatsApp group SE Class
+    kind: chat
+    location: aina_phone
+    spot: whatsapp
+    decoy: true
+    content: |
+      Mr Tan: Tomorrow's Software Testing class moves to Lab 3.
+      Hafiz: Noted sir.
+      Aina: Noted, thank you sir.
+    purpose: Decoy. A normal class group.
+
+  - id: dc_campus_post
+    title: Post from the university
+    kind: post
+    location: aina_phone
+    spot: instagram
+    decoy: true
+    content: |
+      Convocation week schedule is out!
+      Check the student portal for your hall and seat number.
+    purpose: Decoy. An official university post.
+
+  - id: dc_saved_messages
+    title: Telegram Saved Messages
+    kind: chat
+    location: aina_phone
+    spot: telegram
+    decoy: true
+    content: |
+      [Saved Messages] Aina:
+      Assignment 2 test plan due week 12.
+      Buy printer ink.
+    purpose: Decoy. Notes to herself.
+
+  - id: dc_parcel_sms
+    title: SMS about a parcel
+    kind: sms
+    location: aina_phone
+    spot: messages
+    decoy: true
+    content: |
+      PosLaju: Your parcel MY1234567 is out for delivery today. Track it in the official app.
+    purpose: Decoy. A normal delivery update.
+
+  - id: dc_food_receipt
+    title: GrabFood payment receipt
+    kind: receipt
+    location: aina_phone
+    spot: bank
+    decoy: true
+    content: |
+      Transfer successful.
+      Amount: RM18.50
+      To: GRABFOOD MALAYSIA
+      Reference: dinner
+    purpose: Decoy. A normal food order.
+
+  - id: dc_mamak_photo
+    title: Photo of a mamak bill
+    kind: receipt
+    location: aina_phone
+    spot: gallery
+    decoy: true
+    content: |
+      Photo from Kedai Mamak Ali, saved to split the bill with friends:
+      Transfer successful. Amount: RM12.00. Reference: makan malam.
+    purpose: Decoy. A normal photo.
+
+  - id: dc_student_id
+    title: Student ID card
+    kind: document
+    location: desk
+    spot: papers
+    decoy: true
+    content: |
+      UNIVERSITI KUALA LUMPUR
+      AINA BINTI ROSLAN
+      Bachelor of Software Engineering
+      Student no. 52215124031
+      Date of birth: 14 July 2005
+    purpose: Decoy and clue. Birthday opens the laptop; the student number opens the bank app.
+
+  - id: dc_sticky
+    title: Sticky note
+    kind: document
+    location: desk
+    spot: papers
+    decoy: true
+    content: |
+      laptop pw = my bday
+      (DDMM)
+    purpose: Decoy and clue for the laptop password.
+
+  - id: dc_timetable
+    title: Class timetable
+    kind: document
+    location: desk
+    spot: papers
+    decoy: true
+    content: |
+      Mon 9:00 Software Testing
+      Tue 14:00 Mobile App Dev
+      Thu 10:00 Project Management
+      Fri 8:00 Database Systems
+    purpose: Decoy. A normal timetable.
+
+  - id: dc_notes
+    title: Lecture notes
+    kind: document
+    location: desk
+    spot: papers
+    decoy: true
+    content: |
+      Requirements, design, build, test.
+      Ask the lecturer about the assignment deadline!
+    purpose: Decoy. Normal study notes.

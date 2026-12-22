@@ -1,12 +1,20 @@
 import hmac
+import re
 import uuid
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import CollectedEvidence, GameSession, Message, PresentedEvidence
+from app.models import (
+    CollectedEvidence,
+    GameSession,
+    Message,
+    PresentedEvidence,
+    Unlock,
+)
 from app.schemas.chat import ChatMessage
-from app.schemas.evidence import Evidence
+from app.schemas.evidence import SPOTS, Evidence
+from app.services.answer_key import load_answer_key
 from app.services.evidence import load_evidence
 from app.services.llm import generate_reply
 from app.services.prompt import build_system_prompt
@@ -23,11 +31,42 @@ class LockedError(Exception):
     pass
 
 
+class UnknownEvidenceError(Exception):
+    pass
+
+
+class NotFoundYetError(Exception):
+    pass
+
+
 def collected_ids(db: Session, session_id: uuid.UUID) -> set[str]:
     query = select(CollectedEvidence.evidence_id).where(
         CollectedEvidence.session_id == session_id
     )
     return set(db.scalars(query))
+
+
+def unlocked(db: Session, session_id: uuid.UUID) -> set[str]:
+    return set(db.scalars(select(Unlock.key).where(Unlock.session_id == session_id)))
+
+
+def presented_ids(db: Session, session_id: uuid.UUID) -> set[str]:
+    query = select(PresentedEvidence.evidence_id).where(
+        PresentedEvidence.session_id == session_id
+    )
+    return set(db.scalars(query))
+
+
+def _unlock(db: Session, game: GameSession, keys: set[str], key: str) -> None:
+    if key not in keys:
+        db.add(Unlock(session_id=game.id, key=key))
+        keys.add(key)
+
+
+def _visible(item: Evidence, keys: set[str], presented: set[str]) -> bool:
+    if item.search and f"search:{item.id}" not in keys:
+        return False
+    return not item.reveal_after or item.reveal_after in presented
 
 
 def explore(
@@ -38,23 +77,77 @@ def explore(
     code: str | None = None,
 ) -> list[Evidence]:
     catalogue = load_evidence(game.case_id)
-    lock = catalogue.locks.get(location)
-    if lock and not hmac.compare_digest((code or "").encode(), lock.encode()):
-        raise LockedError(location)
+    keys = unlocked(db, game.id)
 
-    found = [
-        e
-        for e in catalogue.items
-        if e.location == location and (spot is None or e.spot == spot)
-    ]
-    already = collected_ids(db, game.id)
+    def opened(place: str) -> bool:
+        lock = catalogue.locks.get(place)
+        if not lock or f"lock:{place}" in keys:
+            return True
+        if code and hmac.compare_digest(code.encode(), lock.encode()):
+            _unlock(db, game, keys, f"lock:{place}")
+            return True
+        return False
 
-    for item in found:
-        if item.id not in already:
-            db.add(CollectedEvidence(session_id=game.id, evidence_id=item.id))
+    if not opened(location) or (spot and not opened(spot)):
+        db.commit()
+        raise LockedError(spot or location)
+
+    places = [spot] if spot else [s for s in sorted(SPOTS[location]) if opened(s)]
+    for place in places:
+        _unlock(db, game, keys, f"spot:{place}")
     db.commit()
 
-    return found
+    presented = presented_ids(db, game.id)
+    return [
+        e
+        for e in catalogue.items
+        if e.location == location and e.spot in places and _visible(e, keys, presented)
+    ]
+
+
+def collect(db: Session, game: GameSession, evidence_id: str) -> bool:
+    catalogue = load_evidence(game.case_id)
+    item = catalogue.find(evidence_id)
+    if item is None:
+        raise UnknownEvidenceError(evidence_id)
+    keys = unlocked(db, game.id)
+    if f"spot:{item.spot}" not in keys or not _visible(
+        item, keys, presented_ids(db, game.id)
+    ):
+        raise NotFoundYetError(evidence_id)
+
+    if item.decoy:
+        if f"misbag:{item.id}" not in keys:
+            _unlock(db, game, keys, f"misbag:{item.id}")
+            if game.points_used < load_answer_key(game.case_id).points:
+                game.points_used += 1
+        db.commit()
+        return False
+
+    if item.id not in collected_ids(db, game.id):
+        db.add(CollectedEvidence(session_id=game.id, evidence_id=item.id))
+        db.commit()
+    return True
+
+
+def _normal(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+
+def search(db: Session, game: GameSession, query: str) -> list[Evidence]:
+    keys = unlocked(db, game.id)
+    if "spot:browser" not in keys:
+        raise LockedError("browser")
+    wanted = _normal(query)
+    hits = [
+        e
+        for e in load_evidence(game.case_id).items
+        if e.search and wanted in {_normal(term) for term in e.search}
+    ]
+    for item in hits:
+        _unlock(db, game, keys, f"search:{item.id}")
+    db.commit()
+    return hits
 
 
 def collected_evidence(db: Session, game: GameSession) -> list[Evidence]:

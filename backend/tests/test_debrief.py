@@ -8,7 +8,7 @@ from app.models import SourceChunk
 from app.services import debrief, llm, rag
 from app.services.answer_key import load_answer_key
 from app.services.rag import SourceDoc
-from tests.conftest import LAPTOP_PIN
+from tests.conftest import LAPTOP_PIN, collect
 
 DIM = 1536
 
@@ -57,6 +57,8 @@ def submitted_session(client):
         f"/sessions/{session_id}/explore",
         json={"location": "aina_laptop", "code": LAPTOP_PIN},
     )
+    client.post(f"/sessions/{session_id}/search", json={"query": "Nexora Media"})
+    collect(client, session_id, "ev_ssm_search")
     client.post(
         f"/sessions/{session_id}/tags",
         json={"evidence_id": "ev_ssm_search", "flag_id": "rf_unregistered_company"},
