@@ -1,7 +1,8 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { LogOut, Trophy } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
@@ -49,6 +50,14 @@ export function PageShell({ username, wide, children }: { username?: string; wid
           </div>
           {username !== undefined && (
             <div className="flex min-w-0 items-center gap-1 sm:gap-3">
+              <Link
+                href="/leaderboard"
+                className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-sm px-2 text-sm text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-red sm:px-3"
+              >
+                <Trophy aria-hidden="true" className="size-4" />
+                <span className="hidden sm:inline">Leaderboard</span>
+                <span className="sr-only sm:hidden">Leaderboard</span>
+              </Link>
               <span className="truncate text-sm text-muted" title={username}>
                 {username}
               </span>
