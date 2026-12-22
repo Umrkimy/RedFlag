@@ -3,15 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-import { CityBackdrop } from "@/components/ambient/city-backdrop";
+import { AuthShell } from "@/components/auth-shell";
 import { Button } from "@/components/button";
-import { Card } from "@/components/card";
 import { ErrorText } from "@/components/error-text";
 import { api } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api-error";
 
-const inputClassName =
-  "pixel-input";
+const inputClassName = "pixel-input";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -58,17 +56,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="relative grid min-h-dvh place-items-center bg-bg px-4 py-8 text-ink">
-      <CityBackdrop />
-      <div className="relative z-10 flex w-full flex-col items-center gap-8">
-      <div className="text-center">
-        <p className="pixel chroma text-5xl text-[#ffe9e4] sm:text-7xl">REDFLAG</p>
-        <p className="pixel mt-3 text-sm text-[#9fe3ff] sm:text-base">The scam detective</p>
-      </div>
-      <Card className="w-full max-w-sm">
-        <div className="mb-7 text-center">
-          <h1 className="text-xl">Log in</h1>
-        </div>
+    <AuthShell title="Log in" footer={{ text: "New here?", link: "Create an account", href: "/register" }}>
         <form onSubmit={login} className="space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="username" className="block text-sm font-semibold">Username</label>
@@ -100,8 +88,6 @@ export default function LoginPage() {
             {submitting ? "Logging in…" : "Log in"}
           </Button>
         </form>
-      </Card>
-      </div>
-    </main>
+    </AuthShell>
   );
 }

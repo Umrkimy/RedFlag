@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.api.deps import COOKIE_NAME
+from app.api.routes import auth as auth_routes
 from app.core.db import SessionLocal
 from app.main import app
 from app.models import AuthToken, User
@@ -128,3 +129,59 @@ def test_consent(client, username):
 
 def test_consent_requires_login(client):
     assert client.post("/auth/consent").status_code == 401
+
+
+def new_name() -> str:
+    return f"r_{uuid.uuid4().hex[:8]}"
+
+
+def test_register_logs_in(client):
+    name = new_name()
+
+    response = client.post(
+        "/auth/register", json={"username": name, "password": PASSWORD}
+    )
+    me = client.get("/auth/me")
+
+    assert response.status_code == 201
+    assert response.json() == {"username": name, "role": "player", "consented": False}
+    assert me.json()["username"] == name
+    with SessionLocal() as db:
+        assert db.scalar(select(User).where(User.username == name)).self_registered
+
+
+def test_register_taken_username_ignores_case(client, username):
+    response = client.post(
+        "/auth/register", json={"username": username.upper(), "password": PASSWORD}
+    )
+
+    assert response.status_code == 409
+
+
+@pytest.mark.parametrize(
+    ("name", "password"),
+    [("ab", PASSWORD), ("bad name!", PASSWORD), ("good_name", "short")],
+)
+def test_register_validation(client, name, password):
+    response = client.post(
+        "/auth/register", json={"username": name, "password": password}
+    )
+
+    assert response.status_code == 422
+
+
+def test_register_can_be_closed(client, monkeypatch):
+    monkeypatch.setattr(auth_routes.settings, "allow_registration", False)
+
+    response = client.post(
+        "/auth/register", json={"username": new_name(), "password": PASSWORD}
+    )
+
+    assert response.status_code == 403
+
+
+def test_admin_created_users_are_not_self_registered(username):
+    with SessionLocal() as db:
+        assert not db.scalar(
+            select(User).where(User.username == username)
+        ).self_registered

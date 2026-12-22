@@ -3,7 +3,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 from pwdlib import PasswordHash
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import AuthToken, User
@@ -20,6 +20,10 @@ class InvalidLoginError(Exception):
     pass
 
 
+class UsernameTakenError(Exception):
+    pass
+
+
 class AccountLockedError(Exception):
     pass
 
@@ -33,14 +37,28 @@ def hash_token(token: str) -> str:
 
 
 def create_user(
-    db: Session, username: str, password: str, role: str = "player"
+    db: Session,
+    username: str,
+    password: str,
+    role: str = "player",
+    self_registered: bool = False,
 ) -> User:
     user = User(
-        username=username, password_hash=password_hash.hash(password), role=role
+        username=username,
+        password_hash=password_hash.hash(password),
+        role=role,
+        self_registered=self_registered,
     )
     db.add(user)
     db.commit()
     return user
+
+
+def register(db: Session, username: str, password: str) -> User:
+    taken = db.scalar(select(User).where(func.lower(User.username) == username.lower()))
+    if taken:
+        raise UsernameTakenError
+    return create_user(db, username, password, self_registered=True)
 
 
 def authenticate(db: Session, username: str, password: str) -> User:
