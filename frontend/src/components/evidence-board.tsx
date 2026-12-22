@@ -60,12 +60,12 @@ export function EvidenceBoard({
         <div>
           <h2 id="board-heading" className="text-2xl">Evidence board</h2>
           <p className="mt-1 max-w-[70ch] text-sm text-muted">
-            Each tag costs one investigation point. Wrong tags cost two points from your score.
-            Removing a tag does not refund the investigation point.
+            Mark which red flag each piece of evidence proves. Each tag uses 1 investigation point, and
+            removing a tag doesn’t give it back. A wrong tag also takes 2 marks off your final score.
           </p>
         </div>
         <p role="status" className="paper rounded-sm bg-paper px-3 py-2 font-mono text-sm shadow-card tabular">
-          <span className="text-2xl font-medium">{board.points_left}</span> / {board.total_points} points left
+          <span className="text-2xl font-medium">{board.points_left}</span> / {board.total_points} investigation points left
         </p>
       </div>
       <ErrorText>{error}</ErrorText>

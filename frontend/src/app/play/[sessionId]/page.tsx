@@ -219,7 +219,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
           notify("Bagged: " + item.title);
         } else {
           setMisbagged((previous) => [...new Set([...previous, item.id])]);
-          notify("Nothing suspicious there. −1 investigation point", "break");
+          notify("Not evidence: nothing suspicious there. −1 investigation point", "break");
         }
         void queryClient.invalidateQueries({ queryKey: ["board", sessionId] });
         return;
@@ -249,14 +249,14 @@ function Investigation({ sessionId }: { sessionId: string }) {
   const hints: [boolean, string][] = [
     [openedApps.length === 0, "Start with Aina’s phone. Open her apps and read everything carefully."],
     [!openedApps.includes("whatsapp"), "Open WhatsApp on her phone. Who was Aina talking to about the job?"],
-    [bagged.length === 0, "Not everything is evidence. Bag only things that look like a scam: asking for money, pressure, or secrets."],
+    [bagged.length === 0, "Not everything is evidence. Bag only things that look like part of the scam: asking for money, pressure, or secrets."],
     [!openedApps.includes("telegram"), "The Telegram group is private. The recruiter gave Aina an invite code. Read the WhatsApp chat again."],
     [!laptopCode, "Her laptop password is something only Aina would know. Look at the papers on her desk."],
     [!openedApps.includes("bank"), "The bank app wants a 6-digit PIN. Her student ID card has a long number on it."],
     [!has("ev_ssm_search"), "Is Nexora Media a real company? Search for it in Safari on her laptop."],
     [has("ev_payout_history") && !has("ev_vip_upgrade_receipt"), "Mira says she earns a lot. Show her the Telegram withdrawal records in the Interview room, then check Photos again."],
     [!has("ev_payout_history"), "Look inside the Telegram group. Do the members really earn what they claim?"],
-    [(boardState?.tags.length ?? 0) === 0, "Open the Evidence board and tag the red flags you can prove."],
+    [(boardState?.tags.length ?? 0) === 0, "Open the Evidence board and tag each piece of evidence with the red flag it proves."],
   ];
   const hint = hints.find(([needed]) => needed)?.[1] ?? "You have the key evidence. Interview everyone, tag the red flags, then submit your report.";
 
