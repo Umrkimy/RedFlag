@@ -9,9 +9,11 @@ from fastapi.testclient import TestClient
 from app.core.db import SessionLocal
 from app.main import app
 from app.services import assessment, auth
+from app.services.evidence import load_evidence
 
 BACKEND_DIR = Path(__file__).parent.parent
 PASSWORD = "correct-horse"
+LAPTOP_PIN = load_evidence("case1").locks["aina_laptop"]
 
 
 @pytest.fixture(scope="session")

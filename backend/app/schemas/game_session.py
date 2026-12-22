@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.evidence import Location
+from app.schemas.evidence import Location, Spot
 
 
 class SessionCreate(BaseModel):
@@ -21,3 +21,5 @@ class SessionOut(BaseModel):
 
 class ExploreRequest(BaseModel):
     location: Location
+    spot: Spot | None = None
+    code: str | None = Field(default=None, max_length=20)

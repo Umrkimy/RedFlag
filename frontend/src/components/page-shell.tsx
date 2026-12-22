@@ -11,7 +11,7 @@ import { ErrorText } from "@/components/error-text";
 import { api } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api-error";
 
-export function PageShell({ username, children }: { username?: string; children: ReactNode }) {
+export function PageShell({ username, wide, children }: { username?: string; wide?: boolean; children: ReactNode }) {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -66,7 +66,7 @@ export function PageShell({ username, children }: { username?: string; children:
         initial={reduceMotion ? false : { opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18 }}
-        className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12"
+        className={wide ? "mx-auto max-w-[160rem] px-4 py-6 sm:px-6" : "mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12"}
       >
         {error && (
           <div className="mb-4">

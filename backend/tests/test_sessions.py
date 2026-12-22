@@ -1,11 +1,12 @@
 import uuid
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.core.db import SessionLocal
 from app.main import app
 from app.models import GameSession
-from tests.conftest import make_player
+from tests.conftest import LAPTOP_PIN, make_player
 
 
 def new_session_id(client):
@@ -68,12 +69,39 @@ def test_explore_returns_location_evidence(player):
     session_id = new_session_id(player)
 
     response = player.post(
-        f"/sessions/{session_id}/explore", json={"location": "aina_laptop"}
+        f"/sessions/{session_id}/explore",
+        json={"location": "aina_laptop", "code": LAPTOP_PIN},
     )
 
     assert response.status_code == 200
     assert [e["id"] for e in response.json()] == ["ev_ssm_search"]
     assert "purpose" not in response.json()[0]
+
+
+@pytest.mark.parametrize("code", [None, "0000"])
+def test_locked_laptop_needs_pin(player, code):
+    session_id = new_session_id(player)
+
+    response = player.post(
+        f"/sessions/{session_id}/explore",
+        json={"location": "aina_laptop", "code": code},
+    )
+    evidence = player.get(f"/sessions/{session_id}/evidence")
+
+    assert response.status_code == 403
+    assert evidence.json() == []
+
+
+def test_explore_one_spot(player):
+    session_id = new_session_id(player)
+
+    response = player.post(
+        f"/sessions/{session_id}/explore",
+        json={"location": "aina_phone", "spot": "telegram"},
+    )
+
+    assert {e["spot"] for e in response.json()} == {"telegram"}
+    assert len(response.json()) == 2
 
 
 def test_explore_twice_collects_once(player):

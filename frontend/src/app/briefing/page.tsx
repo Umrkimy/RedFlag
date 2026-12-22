@@ -73,7 +73,7 @@ function Briefing({ username }: { username: string }) {
               </div>
             </div>
           </div>
-          <figure className="order-first w-40 rotate-2 self-start bg-white p-2 pb-3 shadow-card sm:order-none sm:w-44">
+          <figure className="order-first w-40 rotate-2 self-start bg-[#f1e9d6] p-2 pb-3 ring-1 ring-black/10 shadow-card sm:order-none sm:w-44">
             <Portrait name="Aina" className="aspect-[4/5]" />
             <figcaption className="mt-2 text-center text-sm text-[#3b372f]">Aina</figcaption>
           </figure>
