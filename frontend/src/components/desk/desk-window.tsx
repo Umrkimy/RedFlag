@@ -28,8 +28,9 @@ function fit(box: Box, area: HTMLElement | null, minHeight: number, keepRatio?: 
 }
 
 export function DeskWindow({
-  title, box, minWidth, minHeight, keepRatio, z, desk, free, onFocus, onClose, children,
+  anchor, title, box, minWidth, minHeight, keepRatio, z, desk, free, onFocus, onClose, children,
 }: {
+  anchor?: string;
   title: string;
   box: Box;
   minWidth: number;
@@ -121,7 +122,7 @@ export function DeskWindow({
   );
 
   if (!free) {
-    return <div className="relative w-full" style={{ zIndex: z, height: box.height }}>{frame}</div>;
+    return <div id={anchor} className="relative w-full scroll-mt-4" style={{ zIndex: z, height: box.height }}>{frame}</div>;
   }
 
   return (

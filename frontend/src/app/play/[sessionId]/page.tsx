@@ -22,6 +22,7 @@ import { GuardedPage } from "@/components/guarded-page";
 import { LoadFeedback } from "@/components/load-feedback";
 import { locationArt } from "@/components/location-art";
 import { Toast, type Notice } from "@/components/toast";
+import { Tutorial, type TourStep } from "@/components/tutorial";
 import { api, type Schemas } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api-error";
 import { useCaseRoutes } from "@/lib/case-routes";
@@ -29,6 +30,14 @@ import { cn } from "@/lib/cn";
 import { phoneApps, type Spot } from "@/lib/desk-data";
 import { useApiData } from "@/lib/use-api-data";
 import { useStored } from "@/lib/use-stored";
+
+const tour: TourStep[] = [
+  { target: "desk", title: "This is Aina’s desk", text: "Aina lost money to a job offer. Open her phone, laptop and papers to look for clues." },
+  { target: "tray", title: "Bag the evidence", text: "When something looks like part of the scam, bag it. It goes into your tray. Normal stuff is not evidence, and a wrong bag costs 1 investigation point." },
+  { target: "interview", title: "Interview people", text: "Talk to Aina, Danial and Mira. Show them evidence to catch their lies. You have a limited number of questions." },
+  { target: "board", title: "Tag red flags", text: "On the Evidence board, tag each piece of evidence with the red flag it proves. You need at least 3 tags to submit your report." },
+  { target: "hint", title: "Stuck?", text: "The Hint button tells you where to look next. When you’re ready, press Submit report." },
+];
 
 type Location = Schemas["ExploreRequest"]["location"];
 type WindowId = "phone" | "laptop" | "papers" | "evidence" | "notebook";
@@ -99,7 +108,8 @@ function Investigation({ sessionId }: { sessionId: string }) {
   const [windows, setWindows] = useState<Partial<Record<WindowId, number>>>({});
   const [topZ, setTopZ] = useState(10);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [trayOpen, setTrayOpen] = useState(true);
+  const [trayChoice, setTrayChoice] = useState<boolean | null>(null);
+  const trayOpen = trayChoice ?? wide;
   const [roomOpen, setRoomOpen] = useState(false);
   const [showBoard, setShowBoard] = useState(useSearchParams().get("board") === "1");
   const [hintOpen, setHintOpen] = useState(false);
@@ -121,6 +131,9 @@ function Investigation({ sessionId }: { sessionId: string }) {
   function focusWindow(id: WindowId) {
     setTopZ((z) => z + 1);
     setWindows((previous) => ({ ...previous, [id]: topZ + 1 }));
+    if (!wide && !(id in windows)) {
+      requestAnimationFrame(() => document.getElementById("window-" + id)?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }));
+    }
   }
 
   function closeWindow(id: WindowId) {
@@ -338,19 +351,19 @@ function Investigation({ sessionId }: { sessionId: string }) {
           <span className="pixel chroma text-[#ffe9e4]">The Nexora job</span>
         </h1>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" aria-pressed={trayOpen} onClick={() => setTrayOpen(!trayOpen)}>
+          <Button data-tour="tray" variant="secondary" aria-pressed={trayOpen} onClick={() => setTrayChoice(!trayOpen)}>
             <FileStack aria-hidden="true" className="size-4" /> Tray <span className="font-mono tabular">{evidence.length}</span>
           </Button>
-          <Button variant="secondary" aria-expanded={hintOpen} onClick={() => setHintOpen(!hintOpen)}>
+          <Button data-tour="hint" variant="secondary" aria-expanded={hintOpen} onClick={() => setHintOpen(!hintOpen)}>
             <Lightbulb aria-hidden="true" className="size-4" /> Hint
           </Button>
-          <Button variant="secondary" aria-haspopup="dialog" onClick={() => setRoomOpen(true)}>
+          <Button data-tour="interview" variant="secondary" aria-haspopup="dialog" onClick={() => setRoomOpen(true)}>
             <Users aria-hidden="true" className="size-4" /> Interview
           </Button>
           <Button variant="secondary" aria-pressed={"notebook" in windows} onClick={() => ("notebook" in windows ? closeWindow("notebook") : focusWindow("notebook"))}>
             <BookOpen aria-hidden="true" className="size-4" /> Notebook
           </Button>
-          <Button variant="secondary" aria-pressed={showBoard} onClick={() => setShowBoard(!showBoard)}>
+          <Button data-tour="board" variant="secondary" aria-pressed={showBoard} onClick={() => setShowBoard(!showBoard)}>
             {showBoard ? "Back to the desk" : "Evidence board"}
           </Button>
           <Button disabled={!canReport} aria-describedby={canReport ? undefined : "report-needs-tags"} onClick={() => router.push(casePath + "/report")}>Submit report</Button>
@@ -432,6 +445,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
           </AnimatePresence>
           <div
             ref={desk}
+            data-tour="desk"
             className="desk-area desk-wood relative min-w-0 flex-1 overflow-hidden rounded-md p-4 lg:min-h-[max(46rem,calc(100dvh-10rem))]"
           >
             <DeskLamp />
@@ -468,6 +482,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
                 {openIds.map((id) => (
                   <DeskWindow
                     key={id}
+                    anchor={"window-" + id}
                     title={layout[id].title}
                     box={startBox(id, openIds.indexOf(id))}
                     minWidth={layout[id].minWidth}
@@ -489,6 +504,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
       )}
       <InterviewScene open={roomOpen} onClose={() => setRoomOpen(false)} sessionId={sessionId} evidence={evidence} pins={pins} onPin={pin} onNotice={notify} />
       <Toast notice={notice} onDone={clearNotice} />
+      {collected.data && !showBoard && <Tutorial steps={tour} />}
     </section>
   );
 }
