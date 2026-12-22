@@ -59,10 +59,13 @@ export default function ConsentPage() {
           <>
             <div className="mt-4 space-y-3 leading-relaxed text-muted">
               <p>
-                RedFlag is part of a UniKL final-year project about how students recognise scams.
-                The study records your anonymous username, your answers, and what you do in the game.
+                RedFlag is part of a UniKL final-year project about how people recognise scams.
+                It records your username, your answers, and what you do in the game, to measure what players learn.
               </p>
-              <p>The study does not collect personal information. You can stop at any time.</p>
+              <p>
+                If you signed up yourself, we also keep your email, only so you can log in safely and reset
+                your password. It is never shown to anyone or used in the study results. You can stop at any time.
+              </p>
             </div>
             <form onSubmit={submitConsent} className="mt-6 space-y-4">
               <label className="pixel-choice flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2 text-sm font-medium">

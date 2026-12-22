@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -72,7 +73,10 @@ export default function LoginPage() {
             />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="password" className="block text-sm font-semibold">Password</label>
+            <div className="flex items-baseline justify-between gap-2">
+              <label htmlFor="password" className="block text-sm font-semibold">Password</label>
+              <Link href="/forgot" className="text-xs text-lamp underline underline-offset-2 hover:text-[#ffe0a8] focus-visible:outline-2 focus-visible:outline-lamp">Forgot password?</Link>
+            </div>
             <input
               id="password"
               name="password"

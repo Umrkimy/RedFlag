@@ -5,6 +5,7 @@ from app.models.collected_evidence import CollectedEvidence
 from app.models.debrief import Debrief
 from app.models.game_session import GameSession
 from app.models.message import Message
+from app.models.password_reset import PasswordReset
 from app.models.presented_evidence import PresentedEvidence
 from app.models.source_chunk import SourceChunk
 from app.models.tag import Tag
@@ -19,6 +20,7 @@ __all__ = [
     "Debrief",
     "GameSession",
     "Message",
+    "PasswordReset",
     "PresentedEvidence",
     "SourceChunk",
     "Tag",
