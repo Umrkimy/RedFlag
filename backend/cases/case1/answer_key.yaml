@@ -39,12 +39,12 @@ flags:
 
   - id: rf_referral_reward
     label: Members are paid to bring in friends
-    evidence: [ev_referral_message, ev_danial_story]
+    evidence: [ev_referral_message, ev_danial_story, ev_danial_chat]
     sources: [S09]
 
   - id: rf_fake_earnings
     label: Earnings claims do not match the records
-    evidence: [ev_payout_history]
+    evidence: [ev_payout_history, ev_mira_welcome]
     sources: [S21, S08]
     search: Fake payout screenshots and earnings claims used to build trust
 
