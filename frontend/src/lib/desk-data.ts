@@ -26,29 +26,6 @@ export const bankHistory = [
   { label: "Touch ’n Go reload", amount: "−RM30.00", date: "06 Mar" },
 ];
 
-export const deskPapers = [
-  {
-    id: "student_id",
-    title: "Student ID card",
-    body: "UNIVERSITI KUALA LUMPUR\nAINA BINTI ROSLAN\nBachelor of Software Engineering\nDate of birth: 14 July 2005",
-  },
-  {
-    id: "sticky",
-    title: "Sticky note",
-    body: "laptop pw = my bday\n(DDMM)",
-  },
-  {
-    id: "timetable",
-    title: "Class timetable",
-    body: "Mon 9:00 Software Testing\nTue 14:00 Mobile App Dev\nThu 10:00 Project Management\nFri 8:00 Database Systems",
-  },
-  {
-    id: "notes",
-    title: "Lecture notes",
-    body: "Requirements → design → build → test\nAsk lecturer about the assignment deadline!!",
-  },
-];
-
 export const laptopMail = [
   { from: "UniKL Student Affairs", time: "9:02 AM", subject: "Reminder: semester fee due 31 March", body: "Please settle your semester fee through the official student portal only." },
   { from: "MyJobPortal", time: "Yesterday", subject: "10 new part-time jobs for you", body: "Log in to see jobs that match your profile. Real employers will never ask you to pay a fee to apply." },

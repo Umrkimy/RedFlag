@@ -5,8 +5,8 @@ from fastapi.testclient import TestClient
 
 from app.core.db import SessionLocal
 from app.main import app
-from app.models import GameSession
-from tests.conftest import LAPTOP_PIN, make_player
+from app.models import GameSession, PresentedEvidence
+from tests.conftest import CODES, LAPTOP_PIN, collect, make_player
 
 
 def new_session_id(client):
@@ -65,7 +65,7 @@ def test_other_player_cannot_open_session(player):
     assert evidence.status_code == 404
 
 
-def test_explore_returns_location_evidence(player):
+def test_explore_hides_search_only_evidence(player):
     session_id = new_session_id(player)
 
     response = player.post(
@@ -74,8 +74,7 @@ def test_explore_returns_location_evidence(player):
     )
 
     assert response.status_code == 200
-    assert [e["id"] for e in response.json()] == ["ev_ssm_search"]
-    assert "purpose" not in response.json()[0]
+    assert response.json() == []
 
 
 @pytest.mark.parametrize("code", [None, "0000"])
@@ -92,28 +91,143 @@ def test_locked_laptop_needs_pin(player, code):
     assert evidence.json() == []
 
 
-def test_explore_one_spot(player):
-    session_id = new_session_id(player)
-
-    response = player.post(
-        f"/sessions/{session_id}/explore",
-        json={"location": "aina_phone", "spot": "telegram"},
-    )
-
-    assert {e["spot"] for e in response.json()} == {"telegram"}
-    assert len(response.json()) == 2
-
-
-def test_explore_twice_collects_once(player):
+@pytest.mark.parametrize("spot", ["telegram", "bank"])
+def test_locked_spot_needs_code(player, spot):
     session_id = new_session_id(player)
     url = f"/sessions/{session_id}/explore"
 
-    player.post(url, json={"location": "desk"})
-    second = player.post(url, json={"location": "desk"})
+    wrong = player.post(
+        url, json={"location": "aina_phone", "spot": spot, "code": "0000"}
+    )
+    right = player.post(
+        url, json={"location": "aina_phone", "spot": spot, "code": CODES[spot]}
+    )
+    again = player.post(url, json={"location": "aina_phone", "spot": spot})
+
+    assert wrong.status_code == 403
+    assert right.status_code == 200
+    assert {e["spot"] for e in right.json()} == {spot}
+    assert again.status_code == 200
+
+
+def test_explore_whole_phone_skips_locked_spots(player):
+    session_id = new_session_id(player)
+
+    response = player.post(
+        f"/sessions/{session_id}/explore", json={"location": "aina_phone"}
+    )
+
+    spots = {e["spot"] for e in response.json()}
+    assert "telegram" not in spots
+    assert "bank" not in spots
+    assert "whatsapp" in spots
+
+
+def test_explore_does_not_collect(player):
+    session_id = new_session_id(player)
+
+    player.post(f"/sessions/{session_id}/explore", json={"location": "desk"})
     collected = player.get(f"/sessions/{session_id}/evidence").json()
 
-    assert second.status_code == 200
+    assert collected == []
+
+
+def test_collect_real_evidence_once(player):
+    session_id = new_session_id(player)
+    player.post(f"/sessions/{session_id}/explore", json={"location": "desk"})
+
+    first = player.post(
+        f"/sessions/{session_id}/collect", json={"evidence_id": "ev_offer_letter"}
+    )
+    collect(player, session_id, "ev_offer_letter")
+    collected = player.get(f"/sessions/{session_id}/evidence").json()
+
+    assert first.json() == {"correct": True, "points_left": 15}
     assert [e["id"] for e in collected] == ["ev_offer_letter"]
+
+
+def test_collect_decoy_costs_one_point_once(player):
+    session_id = new_session_id(player)
+    player.post(f"/sessions/{session_id}/explore", json={"location": "desk"})
+    url = f"/sessions/{session_id}/collect"
+
+    first = player.post(url, json={"evidence_id": "dc_sticky"})
+    second = player.post(url, json={"evidence_id": "dc_sticky"})
+    collected = player.get(f"/sessions/{session_id}/evidence").json()
+
+    assert first.json() == {"correct": False, "points_left": 14}
+    assert second.json()["points_left"] == 14
+    assert collected == []
+
+
+def test_collect_before_opening_spot(player):
+    session_id = new_session_id(player)
+
+    response = player.post(
+        f"/sessions/{session_id}/collect", json={"evidence_id": "ev_offer_letter"}
+    )
+
+    assert response.status_code == 403
+
+
+def test_collect_unknown_evidence(player):
+    session_id = new_session_id(player)
+
+    response = player.post(
+        f"/sessions/{session_id}/collect", json={"evidence_id": "ev_nothing"}
+    )
+
+    assert response.status_code == 404
+
+
+def test_search_needs_open_browser(player):
+    session_id = new_session_id(player)
+
+    response = player.post(
+        f"/sessions/{session_id}/search", json={"query": "Nexora Media"}
+    )
+
+    assert response.status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("query", "found"), [("  NEXORA   media!", ["ev_ssm_search"]), ("Shopee", [])]
+)
+def test_search_finds_company(player, query, found):
+    session_id = new_session_id(player)
+    player.post(
+        f"/sessions/{session_id}/explore",
+        json={"location": "aina_laptop", "code": LAPTOP_PIN},
+    )
+
+    response = player.post(f"/sessions/{session_id}/search", json={"query": query})
+    after = player.post(
+        f"/sessions/{session_id}/explore", json={"location": "aina_laptop"}
+    )
+
+    assert [e["id"] for e in response.json()] == found
+    assert [e["id"] for e in after.json()] == found
+
+
+def test_receipt_revealed_after_presenting_withdrawals(player):
+    session_id = new_session_id(player)
+    url = f"/sessions/{session_id}/explore"
+    body = {"location": "aina_phone", "spot": "gallery"}
+
+    before = player.post(url, json=body).json()
+    with SessionLocal() as db:
+        db.add(
+            PresentedEvidence(
+                session_id=uuid.UUID(session_id),
+                character_id="group_member",
+                evidence_id="ev_payout_history",
+            )
+        )
+        db.commit()
+    after = player.post(url, json=body).json()
+
+    assert "ev_vip_upgrade_receipt" not in [e["id"] for e in before]
+    assert "ev_vip_upgrade_receipt" in [e["id"] for e in after]
 
 
 def test_evidence_empty_before_explore(player):

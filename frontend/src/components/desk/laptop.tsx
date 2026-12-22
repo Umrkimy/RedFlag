@@ -7,6 +7,7 @@ import {
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from "motion/react";
 import { useState, type FormEvent, type ReactNode } from "react";
 
+import { BagBar, type Bagging } from "@/components/desk/bag-bar";
 import type { Evidence } from "@/components/evidence-viewer";
 import { cn } from "@/lib/cn";
 import { browserHistory, laptopFiles, laptopMail } from "@/lib/desk-data";
@@ -78,12 +79,13 @@ export function WebPage({ evidence }: { evidence: Evidence }) {
 }
 
 export function Laptop({
-  unlocked, evidence, read, onUnlock, onRead,
-}: {
+  unlocked, pages, read, onUnlock, onSearch, onRead, bagged, misbagged, onBag,
+}: Bagging & {
   unlocked: boolean;
-  evidence: Evidence[];
+  pages: Evidence[];
   read: string[];
   onUnlock: (code: string) => Promise<boolean>;
+  onSearch: (query: string) => Promise<Evidence[] | null>;
   onRead: (item: Evidence) => void;
 }) {
   const [code, setCode] = useState("");
@@ -95,7 +97,9 @@ export function Laptop({
   const [fileName, setFileName] = useState<string | null>(null);
   const shake = useAnimationControls();
   const reduceMotion = useReducedMotion();
-  const pages = evidence.filter((item) => item.spot === "browser");
+  const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [missed, setMissed] = useState<string | null>(null);
   const page = pages.find(({ id }) => id === pageId);
   const file = laptopFiles.find(({ name }) => name === fileName);
   const appName = app ? dock.find(({ id }) => id === app)?.label : "Finder";
@@ -116,6 +120,18 @@ export function Laptop({
   function openPage(item: Evidence) {
     setPageId(item.id);
     onRead(item);
+  }
+
+  async function runSearch(event: FormEvent) {
+    event.preventDefault();
+    const text = query.trim();
+    if (!text || searching) return;
+    setSearching(true);
+    setMissed(null);
+    const found = await onSearch(text);
+    setSearching(false);
+    if (found?.length) openPage(found[0]);
+    else if (found) setMissed(text);
   }
 
   return (
@@ -184,8 +200,35 @@ export function Laptop({
                     )}
                   >
                     <div className="h-full overflow-y-auto">
-                      {page ? <WebPage evidence={page} /> : (
+                      {page ? (
+                        <div className="relative min-h-full">
+                          <WebPage evidence={page} />
+                          <BagBar item={page} bagged={bagged} misbagged={misbagged} onBag={onBag} />
+                        </div>
+                      ) : (
                         <div className="min-h-full bg-[#f6f6f8] p-5">
+                          <form onSubmit={runSearch} className="mx-auto mb-6 max-w-md">
+                            <label htmlFor="registry-search" className="mb-1.5 flex items-center gap-2 text-sm font-bold text-[#14365f]">
+                              <span className="grid size-6 place-items-center rounded-sm bg-[#14365f] text-[10px] text-white">CR</span> Company Registry e-Search
+                            </label>
+                            <div className="flex gap-2">
+                              <input
+                                id="registry-search"
+                                autoComplete="off"
+                                maxLength={80}
+                                value={query}
+                                onChange={(event) => { setQuery(event.target.value); setMissed(null); }}
+                                placeholder="Type a company name"
+                                className="min-h-10 min-w-0 flex-1 rounded-md border border-[#c8d1de] bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-[#1e7ae6]"
+                              />
+                              <button type="submit" disabled={!query.trim() || searching} className="min-h-10 rounded-md bg-[#14365f] px-4 text-sm font-semibold text-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e7ae6]">
+                                {searching ? "Searching…" : "Search"}
+                              </button>
+                            </div>
+                            <p role="status" className="mt-1.5 min-h-5 text-xs text-[#5b6577]">
+                              {missed ? `No record to show for “${missed}”. Try the exact company name from the case.` : "Check whether a company is really registered."}
+                            </p>
+                          </form>
                           <h3 className="mb-3 text-base font-bold">Recently visited</h3>
                           <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
                             {pages.map((item) => (

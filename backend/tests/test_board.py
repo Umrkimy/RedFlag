@@ -4,17 +4,14 @@ from app.services import truth_sheet
 from app.services.answer_key import load_answer_key
 from app.services.board import score
 from app.services.evidence import load_evidence
-from tests.conftest import LAPTOP_PIN
+from tests.conftest import REAL_IDS, collect_everything
 
 CASES = [p.name for p in truth_sheet.CASES_DIR.iterdir() if p.is_dir()]
-LOCATIONS = ["aina_phone", "aina_laptop", "desk"]
 
 
 def collect_all(client):
     session_id = client.post("/sessions", json={"case_id": "case1"}).json()["id"]
-    for location in LOCATIONS:
-        body = {"location": location, "code": LAPTOP_PIN}
-        client.post(f"/sessions/{session_id}/explore", json=body)
+    collect_everything(client, session_id)
     return session_id
 
 
@@ -134,7 +131,7 @@ def test_tag_unknown_flag(player):
 
 def test_tag_runs_out_of_points(player):
     session_id = collect_all(player)
-    evidence = sorted(load_evidence("case1").ids())
+    evidence = sorted(REAL_IDS)
     flags = ["rf_unrealistic_pay", "rf_urgency"]
     pairs = [(e, f) for f in flags for e in evidence][:15]
     for evidence_id, flag_id in pairs:

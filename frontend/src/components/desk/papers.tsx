@@ -4,8 +4,8 @@ import { X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRef, useState } from "react";
 
+import { BagBar, type Bagging } from "@/components/desk/bag-bar";
 import type { Evidence } from "@/components/evidence-viewer";
-import { deskPapers } from "@/lib/desk-data";
 import { cn } from "@/lib/cn";
 
 type Paper = { id: string; title: string; body: string; evidence?: Evidence };
@@ -19,21 +19,18 @@ const spots = [
 ];
 
 const looks: Record<string, string> = {
-  sticky: "bg-note text-note-ink font-mono w-[19cqw] min-w-32 max-w-56 shadow-[2px_6px_14px_rgb(0_0_0/0.45)]",
-  student_id: "bg-[#dfe8f1] text-[#1b2733] w-[30cqw] min-w-48 max-w-96 rounded-md border-t-[10px] border-[#1f4e8c]",
-  notes: "bg-[#f3f0e6] text-[#1f1c16] w-[26cqw] min-w-44 max-w-80 bg-[repeating-linear-gradient(transparent_0_1.35em,#b9c7d8_1.35em_calc(1.35em+1px))] pl-[1.4rem] shadow-[inset_1.1rem_0_0_-1.04rem_#d98d8d]",
-  timetable: "bg-[#f7f5ef] text-[#1f1c16] w-[27cqw] min-w-44 max-w-80 font-mono",
+  dc_sticky: "bg-note text-note-ink font-mono w-[19cqw] min-w-32 max-w-56 shadow-[2px_6px_14px_rgb(0_0_0/0.45)]",
+  dc_student_id: "bg-[#dfe8f1] text-[#1b2733] w-[30cqw] min-w-48 max-w-96 rounded-md border-t-[10px] border-[#1f4e8c]",
+  dc_notes: "bg-[#f3f0e6] text-[#1f1c16] w-[26cqw] min-w-44 max-w-80 bg-[repeating-linear-gradient(transparent_0_1.35em,#b9c7d8_1.35em_calc(1.35em+1px))] pl-[1.4rem] shadow-[inset_1.1rem_0_0_-1.04rem_#d98d8d]",
+  dc_timetable: "bg-[#f7f5ef] text-[#1f1c16] w-[27cqw] min-w-44 max-w-80 font-mono",
 };
 
-export function Papers({ evidence, read, onRead }: { evidence: Evidence[]; read: string[]; onRead: (item: Evidence) => void }) {
+export function Papers({ papers: items, read, onRead, bagged, misbagged, onBag }: Bagging & { papers: Evidence[]; read: string[]; onRead: (item: Evidence) => void }) {
   const area = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   const [openId, setOpenId] = useState<string | null>(null);
   const [top, setTop] = useState<string | null>(null);
-  const papers: Paper[] = [
-    ...evidence.filter(({ spot }) => spot === "papers").map((item) => ({ id: item.id, title: item.title, body: item.content, evidence: item })),
-    ...deskPapers,
-  ];
+  const papers: Paper[] = items.map((item) => ({ id: item.id, title: item.title, body: item.content, evidence: item }));
   const open = papers.find(({ id }) => id === openId);
 
   function readPaper(paper: Paper) {
@@ -66,7 +63,7 @@ export function Papers({ evidence, read, onRead }: { evidence: Evidence[]; read:
           >
             <span className="mb-1 flex items-center gap-1.5 font-semibold">
               {paper.title}
-              {paper.evidence && !read.includes(paper.id) && <span className="size-2 rounded-full bg-red"><span className="sr-only">Not read</span></span>}
+              {!read.includes(paper.id) && <span className="size-2 rounded-full bg-red"><span className="sr-only">Not read</span></span>}
             </span>
             <span className="line-clamp-5 whitespace-pre-line opacity-85">{paper.body}</span>
           </motion.button>
@@ -94,6 +91,7 @@ export function Papers({ evidence, read, onRead }: { evidence: Evidence[]; read:
               </button>
               <h3 className="mb-2 pr-8 font-semibold">{open.title}</h3>
               <p className="whitespace-pre-line">{open.body}</p>
+              {open.evidence && <div className="-mx-6 -mb-6 mt-5"><BagBar item={open.evidence} bagged={bagged} misbagged={misbagged} onBag={onBag} /></div>}
             </motion.article>
           </motion.div>
         )}

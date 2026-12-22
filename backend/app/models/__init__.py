@@ -8,6 +8,7 @@ from app.models.message import Message
 from app.models.presented_evidence import PresentedEvidence
 from app.models.source_chunk import SourceChunk
 from app.models.tag import Tag
+from app.models.unlock import Unlock
 from app.models.user import User
 
 __all__ = [
@@ -21,5 +22,6 @@ __all__ = [
     "PresentedEvidence",
     "SourceChunk",
     "Tag",
+    "Unlock",
     "User",
 ]

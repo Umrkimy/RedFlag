@@ -8,12 +8,57 @@ from fastapi.testclient import TestClient
 
 from app.core.db import SessionLocal
 from app.main import app
+from app.models import PresentedEvidence
 from app.services import assessment, auth
 from app.services.evidence import load_evidence
 
 BACKEND_DIR = Path(__file__).parent.parent
 PASSWORD = "correct-horse"
-LAPTOP_PIN = load_evidence("case1").locks["aina_laptop"]
+CATALOGUE = load_evidence("case1")
+LAPTOP_PIN = CATALOGUE.locks["aina_laptop"]
+CODES = CATALOGUE.locks
+REAL_IDS = [item.id for item in CATALOGUE.items if not item.decoy]
+
+
+def open_everything(client: TestClient, session_id: str) -> None:
+    url = f"/sessions/{session_id}"
+    for spot in ("telegram", "bank"):
+        client.post(
+            f"{url}/explore",
+            json={"location": "aina_phone", "spot": spot, "code": CODES[spot]},
+        )
+    client.post(f"{url}/explore", json={"location": "aina_phone"})
+    client.post(f"{url}/explore", json={"location": "aina_laptop", "code": LAPTOP_PIN})
+    client.post(f"{url}/explore", json={"location": "desk"})
+    for item in CATALOGUE.items:
+        for term in item.search[:1]:
+            client.post(f"{url}/search", json={"query": term})
+    with SessionLocal() as db:
+        for item in CATALOGUE.items:
+            if item.reveal_after and not db.get(
+                PresentedEvidence,
+                (uuid.UUID(session_id), "group_member", item.reveal_after),
+            ):
+                db.add(
+                    PresentedEvidence(
+                        session_id=uuid.UUID(session_id),
+                        character_id="group_member",
+                        evidence_id=item.reveal_after,
+                    )
+                )
+        db.commit()
+
+
+def collect(client: TestClient, session_id: str, *evidence_ids: str) -> None:
+    for evidence_id in evidence_ids:
+        client.post(
+            f"/sessions/{session_id}/collect", json={"evidence_id": evidence_id}
+        )
+
+
+def collect_everything(client: TestClient, session_id: str) -> None:
+    open_everything(client, session_id)
+    collect(client, session_id, *REAL_IDS)
 
 
 @pytest.fixture(scope="session")

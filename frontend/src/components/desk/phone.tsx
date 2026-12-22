@@ -1,10 +1,11 @@
 "use client";
 
 import { Camera, ChevronLeft, Image as ImageIcon, Landmark, MessageCircle, MessageSquare, Send } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from "motion/react";
 import { useState } from "react";
 
 import { AppScreen, cameraRoll, PhotoThumb } from "@/components/desk/app-screens";
+import { BagBar, type Bagging } from "@/components/desk/bag-bar";
 import type { Evidence } from "@/components/evidence-viewer";
 import { bankHistory, phoneApps, type Spot } from "@/lib/desk-data";
 import { cn } from "@/lib/cn";
@@ -23,21 +24,105 @@ function preview(item: Evidence) {
   return line.length > 60 ? line.slice(0, 58) + "…" : line;
 }
 
+function SpotLock({ spot, onUnlock }: { spot: Spot; onUnlock: (code: string) => Promise<boolean> }) {
+  const [code, setCode] = useState("");
+  const [wrong, setWrong] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const shake = useAnimationControls();
+  const reduceMotion = useReducedMotion();
+  const bank = spot === "bank";
+
+  async function submit(value: string) {
+    if (!value || checking) return;
+    setChecking(true);
+    const ok = await onUnlock(value);
+    setChecking(false);
+    if (!ok) {
+      setWrong(true);
+      setCode("");
+      if (!reduceMotion) void shake.start({ x: [0, -10, 10, -7, 7, 0], transition: { duration: 0.4 } });
+    }
+  }
+
+  if (bank) {
+    return (
+      <div className="flex h-full flex-col items-center bg-[linear-gradient(#1f4e8c,#14365f)] px-5 pt-8 text-white">
+        <Landmark aria-hidden="true" className="size-10" />
+        <p className="mt-2 font-semibold">Bank Seri</p>
+        <p className="text-sm text-white/80">Enter your 6-digit PIN</p>
+        <motion.div animate={shake} className="my-5 flex gap-2.5" aria-hidden="true">
+          {Array.from({ length: 6 }, (_, index) => (
+            <span key={index} className={cn("size-3 rounded-full border border-white", index < code.length && "bg-white")} />
+          ))}
+        </motion.div>
+        <p role="status" className="min-h-5 text-xs text-[#ffd2cc]">{wrong ? "Wrong PIN." : ""}</p>
+        <div className="mt-2 grid w-full max-w-[14rem] grid-cols-3 gap-2" role="group" aria-label="PIN keypad">
+          {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"].map((key) => key === "" ? <span key="blank" /> : (
+            <button
+              key={key}
+              type="button"
+              disabled={checking}
+              aria-label={key === "⌫" ? "Delete" : key}
+              onClick={() => {
+                setWrong(false);
+                if (key === "⌫") { setCode((value) => value.slice(0, -1)); return; }
+                const next = (code + key).slice(0, 6);
+                setCode(next);
+                if (next.length === 6) void submit(next);
+              }}
+              className="grid aspect-square place-items-center rounded-full bg-white/15 text-lg font-medium hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white"
+            >
+              {key}
+            </button>
+          ))}
+        </div>
+        <p className="mt-4 text-center text-xs text-white/75">Forgot PIN? Hint: the last 6 digits of my student number.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full flex-col items-center bg-white px-6 pt-10 text-center text-[#111]">
+      <span className="grid size-16 place-items-center rounded-full bg-[#3a95d5] text-white"><Send aria-hidden="true" className="size-8" /></span>
+      <p className="mt-3 font-semibold">Nexora Official Group</p>
+      <p className="text-sm text-[#707579]">Private group. Enter the invite code to join.</p>
+      <motion.form animate={shake} onSubmit={(event) => { event.preventDefault(); void submit(code.trim().toUpperCase()); }} className="mt-5 w-full space-y-2">
+        <label htmlFor="invite-code" className="sr-only">Invite code</label>
+        <input
+          id="invite-code"
+          autoComplete="off"
+          maxLength={20}
+          value={code}
+          onChange={(event) => { setCode(event.target.value); setWrong(false); }}
+          placeholder="Invite code"
+          className="min-h-11 w-full rounded-lg border border-[#dadce0] px-3 text-center font-mono tracking-widest uppercase focus-visible:outline-2 focus-visible:outline-[#3a95d5]"
+        />
+        <button type="submit" disabled={!code.trim() || checking} className="min-h-11 w-full rounded-lg bg-[#3a95d5] font-semibold text-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3a95d5]">
+          {checking ? "Joining…" : "Join group"}
+        </button>
+        <p role="status" className="min-h-5 text-xs text-[#d93025]">{wrong ? "That invite code doesn’t work." : ""}</p>
+      </motion.form>
+    </div>
+  );
+}
+
 export function Phone({
-  evidence, opened, read, loadingSpot, onOpenApp, onRead,
-}: {
-  evidence: Evidence[];
+  spotItems, locked, opened, read, loadingSpot, onOpenApp, onUnlock, onRead, bagged, misbagged, onBag,
+}: Bagging & {
+  spotItems: Record<string, Evidence[]>;
+  locked: Spot[];
   opened: Spot[];
   read: string[];
   loadingSpot: Spot | null;
   onOpenApp: (spot: Spot) => void;
+  onUnlock: (spot: Spot, code: string) => Promise<boolean>;
   onRead: (item: Evidence) => void;
 }) {
   const [app, setApp] = useState<Spot | null>(null);
   const [itemId, setItemId] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
   const current = phoneApps.find(({ spot }) => spot === app);
-  const items = evidence.filter((item) => item.spot === app);
+  const items = app ? spotItems[app] ?? [] : [];
   const item = items.find(({ id }) => id === itemId);
 
   function openApp(spot: Spot) {
@@ -118,12 +203,19 @@ export function Phone({
                 </button>
                 <span className="ml-auto truncate pr-2 text-sm font-semibold">{item ? item.title : current.label}</span>
               </div>
-              <div className={cn("min-h-0 flex-1 overflow-y-auto", !item && "paper p-3")}>
+              <div className={cn("relative min-h-0 flex-1 overflow-y-auto", !item && !locked.includes(current.spot) && "paper p-3")}>
                 {loadingSpot === current.spot && <p role="status" className="p-3 text-center text-sm text-[#666]">Opening {current.label}…</p>}
-                {item ? <AppScreen evidence={item} /> : (
+                {locked.includes(current.spot) && !item ? (
+                  <SpotLock spot={current.spot} onUnlock={(code) => onUnlock(current.spot, code)} />
+                ) : item ? (
+                  <>
+                    <AppScreen evidence={item} />
+                    <BagBar item={item} bagged={bagged} misbagged={misbagged} onBag={onBag} />
+                  </>
+                ) : (
                   <>
                     {loadingSpot !== current.spot && items.length === 0 && (
-                      <p className="p-4 text-center text-sm text-[#666]">Nothing about the job here.</p>
+                      <p className="p-4 text-center text-sm text-[#666]">Nothing here.</p>
                     )}
                     <ul className={cn(current.spot === "gallery" ? "-m-3 grid grid-cols-3 gap-0.5 bg-white" : "divide-y divide-black/10 overflow-hidden rounded-xl bg-white")}>
                       {current.spot === "gallery" && cameraRoll.map((look, index) => <li key={index} aria-hidden="true" className={cn("aspect-square", look)} />)}

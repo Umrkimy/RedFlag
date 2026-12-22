@@ -1,6 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
+from app.schemas.evidence import EvidenceCatalogue
 from app.services import truth_sheet
 from app.services.evidence import load_evidence
 from app.services.truth_sheet import load_truth_sheet
@@ -37,3 +38,28 @@ def test_duplicate_evidence_id(tmp_path, monkeypatch):
 
     with pytest.raises(ValidationError):
         load_evidence("case1")
+
+
+def item(evidence_id, **extra):
+    return {
+        "id": evidence_id,
+        "title": "t",
+        "kind": "document",
+        "location": "desk",
+        "spot": "papers",
+        "content": "c",
+        "purpose": "p",
+        **extra,
+    }
+
+
+def test_lock_on_unknown_place():
+    with pytest.raises(ValidationError):
+        EvidenceCatalogue(items=[item("ev_a")], locks={"garage": "1"})
+
+
+def test_reveal_after_must_be_real_evidence():
+    with pytest.raises(ValidationError):
+        EvidenceCatalogue(
+            items=[item("dc_a", decoy=True), item("ev_b", reveal_after="dc_a")]
+        )
