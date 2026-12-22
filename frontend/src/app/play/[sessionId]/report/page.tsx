@@ -51,6 +51,7 @@ function Report({ sessionId }: { sessionId: string }) {
         return;
       }
       if (redirectFor(result.response, result.error)) return;
+      if (result.response.status === 409) board.retry();
       setError(apiErrorMessage(result.error, "Couldn’t submit your report. Try again."));
     } catch {
       setError("Couldn’t reach RedFlag. Try again.");
@@ -63,7 +64,13 @@ function Report({ sessionId }: { sessionId: string }) {
       <Button variant="ghost" onClick={() => router.push(casePath)}>Back to investigation</Button>
       <h1 className="mt-3 text-2xl font-semibold">Case report</h1>
       <LoadFeedback {...board} message="Loading report questions…" />
-      {board.data && !finished && (
+      {board.data && !finished && board.data.tags.length < board.data.min_tags && (
+        <div className="pixel-panel mt-4 p-6">
+          <p>Tag at least {board.data.min_tags} red flags on the Evidence board first. You have tagged {board.data.tags.length}.</p>
+          <Button className="mt-4" onClick={() => router.push(casePath + "?board=1")}>Open Evidence board</Button>
+        </div>
+      )}
+      {board.data && !finished && board.data.tags.length >= board.data.min_tags && (
         <>
           <p className="mt-2 text-muted">You tagged {board.data.tags.length} red {board.data.tags.length === 1 ? "flag" : "flags"}.</p>
           <QuizForm

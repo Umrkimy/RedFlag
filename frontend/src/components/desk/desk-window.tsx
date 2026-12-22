@@ -50,6 +50,7 @@ export function DeskWindow({
     const area = desk.current;
     if (!free || !area) return;
     const observer = new ResizeObserver(() => {
+      if (area.clientWidth === 0 || area.clientHeight === 0) return;
       setCurrent((previous) => {
         const width = Math.min(previous.width, area.clientWidth);
         const height = keepRatio ? Math.round((previous.height * width) / previous.width) : Math.min(previous.height, area.clientHeight);

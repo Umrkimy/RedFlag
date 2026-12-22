@@ -4,7 +4,7 @@ from app.services import truth_sheet
 from app.services.answer_key import load_answer_key
 from app.services.board import score
 from app.services.evidence import load_evidence
-from tests.conftest import REAL_IDS, collect_everything
+from tests.conftest import REAL_IDS, collect_everything, tag_minimum
 
 CASES = [p.name for p in truth_sheet.CASES_DIR.iterdir() if p.is_dir()]
 
@@ -146,6 +146,7 @@ def test_report_scores_and_locks_session(player):
     session_id = collect_all(player)
     tag(player, session_id, "ev_ssm_search", "rf_unregistered_company")
     tag(player, session_id, "ev_bank_security_sms", "rf_asks_for_tac")
+    tag(player, session_id, "ev_job_ad", "rf_bad_grammar")
 
     report = player.post(
         f"/sessions/{session_id}/report",
@@ -155,9 +156,9 @@ def test_report_scores_and_locks_session(player):
     assert report.status_code == 200
     body = report.json()
     assert body["flags_found"] == 1
-    assert body["wrong_tags"] == 1
+    assert body["wrong_tags"] == 2
     assert body["questions_correct"] == 1
-    assert body["score"] == 14
+    assert body["score"] == 12
 
     assert player.get(f"/sessions/{session_id}/result").json() == body
     assert player.get(f"/sessions/{session_id}/board").json()["finished"] is True
@@ -169,8 +170,21 @@ def test_report_scores_and_locks_session(player):
     assert again.status_code == 409
 
 
+def test_report_needs_minimum_tags(player):
+    session_id = collect_all(player)
+    tag(player, session_id, "ev_job_ad", "rf_unrealistic_pay")
+    tag(player, session_id, "ev_ssm_search", "rf_unregistered_company")
+
+    response = player.post(f"/sessions/{session_id}/report", json={"answers": {}})
+
+    assert response.status_code == 409
+    assert "at least 3" in response.json()["detail"]
+    assert player.get(f"/sessions/{session_id}/board").json()["finished"] is False
+
+
 def test_report_rejects_unknown_option(player):
     session_id = collect_all(player)
+    tag_minimum(player, session_id)
 
     response = player.post(
         f"/sessions/{session_id}/report", json={"answers": {"q_aina_lie": "z"}}

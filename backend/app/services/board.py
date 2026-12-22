@@ -18,6 +18,7 @@ from app.services.game import EvidenceNotCollectedError, collected_ids
 FLAG_POINTS = 60
 QUESTION_POINTS = 40
 WRONG_TAG_PENALTY = 2
+MIN_TAGS = 3
 
 
 class UnknownFlagError(Exception):
@@ -29,6 +30,10 @@ class NoPointsLeftError(Exception):
 
 
 class InvalidAnswerError(Exception):
+    pass
+
+
+class NotEnoughTagsError(Exception):
     pass
 
 
@@ -71,6 +76,7 @@ def board(db: Session, game: GameSession) -> BoardOut:
         points_left=key.points - game.points_used,
         total_points=key.points,
         finished=game.finished_at is not None,
+        min_tags=MIN_TAGS,
         flags=sorted(options, key=lambda f: f.label),
         tags=[TagOut.model_validate(t) for t in tags(db, game)],
         questions=[QuestionOut.model_validate(q.model_dump()) for q in key.questions],
@@ -131,9 +137,12 @@ def check_answers(key: AnswerKey, answers: dict[str, str]) -> None:
 
 
 def submit_report(db: Session, game: GameSession, answers: dict[str, str]) -> ResultOut:
+    tagged = [(t.evidence_id, t.flag_id) for t in tags(db, game)]
+    if len(tagged) < MIN_TAGS:
+        raise NotEnoughTagsError
     key = load_answer_key(game.case_id)
     check_answers(key, answers)
-    result = score(key, [(t.evidence_id, t.flag_id) for t in tags(db, game)], answers)
+    result = score(key, tagged, answers)
 
     db.add(
         CaseReport(

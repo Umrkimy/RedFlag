@@ -35,6 +35,7 @@ class BoardOut(BaseModel):
     points_left: int
     total_points: int
     finished: bool
+    min_tags: int
     flags: list[FlagOption]
     tags: list[TagOut]
     questions: list[QuestionOut]

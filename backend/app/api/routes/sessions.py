@@ -180,6 +180,11 @@ def submit_report(req: ReportRequest, current: ActiveGame, db: DbSession):
         return board.submit_report(db, current, req.answers)
     except board.InvalidAnswerError as e:
         raise HTTPException(status_code=422, detail=f"Invalid answer: {e}") from None
+    except board.NotEnoughTagsError:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Tag at least {board.MIN_TAGS} red flags on the Evidence board first",
+        ) from None
 
 
 @router.get("/sessions/{session_id}/result", response_model=ResultOut)

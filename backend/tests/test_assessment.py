@@ -2,7 +2,7 @@ import pytest
 
 from app.models import User
 from app.services import assessment
-from tests.conftest import make_player
+from tests.conftest import make_player, tag_minimum
 
 ALL_FOUR = {f"s{n:02d}": 4 for n in range(1, 11)}
 BANK = {q.id: q for t in assessment.load_questions().topics for q in t.questions}
@@ -15,6 +15,7 @@ def correct_answers(client, kind="pre-test") -> dict[str, str]:
 
 def finish_case(client):
     session_id = client.post("/sessions", json={"case_id": "case1"}).json()["id"]
+    tag_minimum(client, session_id)
     client.post(f"/sessions/{session_id}/report", json={"answers": {}})
 
 

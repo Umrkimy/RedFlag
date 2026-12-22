@@ -461,6 +461,8 @@ export interface components {
             total_points: number;
             /** Finished */
             finished: boolean;
+            /** Min Tags */
+            min_tags: number;
             /** Flags */
             flags: components["schemas"]["FlagOption"][];
             /** Tags */
