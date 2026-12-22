@@ -30,13 +30,19 @@ import { useStored } from "@/lib/use-stored";
 type Location = Schemas["ExploreRequest"]["location"];
 type WindowId = "phone" | "laptop" | "papers" | "evidence" | "notebook";
 
-const layout: Record<WindowId, { x: number; y: number; width: string; title: string }> = {
-  phone: { x: 24, y: 128, width: "clamp(20rem, 17vw, 25rem)", title: "Aina’s phone" },
-  laptop: { x: 200, y: 140, width: "clamp(36rem, 36vw, 54rem)", title: "Aina’s laptop" },
-  papers: { x: 140, y: 170, width: "clamp(34rem, 33vw, 50rem)", title: "Papers on Aina’s desk" },
-  evidence: { x: 380, y: 120, width: "clamp(26rem, 24vw, 34rem)", title: "Evidence" },
-  notebook: { x: 300, y: 200, width: "clamp(24rem, 22vw, 30rem)", title: "Notebook" },
+const layout: Record<WindowId, { x: number; y: number; width: number; height: number; minWidth: number; minHeight: number; keepRatio?: boolean; title: string }> = {
+  phone: { x: 24, y: 128, width: 330, height: 690, minWidth: 260, minHeight: 540, keepRatio: true, title: "Aina’s phone" },
+  laptop: { x: 200, y: 140, width: 620, height: 500, minWidth: 440, minHeight: 360, title: "Aina’s laptop" },
+  papers: { x: 140, y: 170, width: 560, height: 480, minWidth: 360, minHeight: 320, title: "Papers on Aina’s desk" },
+  evidence: { x: 380, y: 120, width: 440, height: 520, minWidth: 300, minHeight: 240, title: "Evidence" },
+  notebook: { x: 300, y: 200, width: 400, height: 480, minWidth: 300, minHeight: 260, title: "Notebook" },
 };
+
+function startBox(id: WindowId) {
+  const { x, y, width, height } = layout[id];
+  const scale = typeof window !== "undefined" && window.innerWidth >= 1800 ? 1.3 : 1;
+  return { x, y, width: Math.round(width * scale), height: Math.round(height * scale) };
+}
 
 const props: { id: "phone" | "laptop" | "papers"; label: string; art: keyof typeof locationArt }[] = [
   { id: "phone", label: "Phone", art: "aina_phone" },
@@ -181,12 +187,12 @@ function Investigation({ sessionId }: { sessionId: string }) {
 
   const windowBody: Record<WindowId, () => ReactNode> = {
     phone: () => (
-      <div className="bg-[#15171b] p-4">
+      <div className="h-full bg-[#15171b] p-4">
         <Phone evidence={evidence} opened={openedApps} read={read} loadingSpot={loadingSpot} onOpenApp={(spot) => void openApp(spot)} onRead={markRead} />
       </div>
     ),
     laptop: () => (
-      <div className="bg-[#15171b] p-4">
+      <div className="h-full bg-[#15171b] p-4">
         <Laptop unlocked={Boolean(laptopCode)} evidence={evidence} read={read} onUnlock={unlock} onRead={markRead} />
       </div>
     ),
@@ -202,7 +208,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
       </div>
     ),
     notebook: () => (
-      <div className="paper space-y-4 bg-[repeating-linear-gradient(#f7f2e7_0_27px,#d9cfb8_27px_28px)] p-4">
+      <div className="paper space-y-4 min-h-full bg-[repeating-linear-gradient(#e9dfc8_0_27px,#cdbf9f_27px_28px)] p-4">
         <section>
           <h3 className="font-serif text-lg font-semibold">Pinned statements</h3>
           {pins.length === 0 && <p className="text-sm text-muted">Pin what people say in interviews to compare their stories.</p>}
@@ -312,7 +318,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
           </AnimatePresence>
           <div
             ref={desk}
-            className="desk-wood relative min-w-0 flex-1 overflow-hidden rounded-md p-4 lg:min-h-[max(46rem,calc(100dvh-10rem))]"
+            className="desk-area desk-wood relative min-w-0 flex-1 overflow-hidden rounded-md p-4 lg:min-h-[max(46rem,calc(100dvh-10rem))]"
           >
             <ul aria-label="Aina’s things" className="relative z-0 flex flex-wrap gap-3">
               {props.map(({ id, label, art }) => {
@@ -338,15 +344,16 @@ function Investigation({ sessionId }: { sessionId: string }) {
                 Pick up Aina’s phone, laptop or papers to start.
               </p>
             )}
-            <div className={cn(!wide && "mt-4 space-y-4")}>
+            <div className={wide ? "pointer-events-none absolute inset-0 *:pointer-events-auto" : "mt-4 space-y-4"}>
               <AnimatePresence>
                 {openIds.map((id) => (
                   <DeskWindow
                     key={id}
                     title={layout[id].title}
-                    x={layout[id].x}
-                    y={layout[id].y}
-                    width={layout[id].width}
+                    box={startBox(id)}
+                    minWidth={layout[id].minWidth}
+                    minHeight={layout[id].minHeight}
+                    keepRatio={layout[id].keepRatio}
                     z={windows[id] ?? 1}
                     desk={desk}
                     free={wide}

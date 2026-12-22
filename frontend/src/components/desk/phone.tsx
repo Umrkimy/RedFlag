@@ -53,8 +53,8 @@ export function Phone({
   const screen = !current ? "home" : item ? "item" : "app";
 
   return (
-    <div className="mx-auto w-[18.5rem] rounded-[2.6rem] bg-[#0d0e10] p-2.5 shadow-lifted ring-1 ring-[#3a3d44]">
-      <div className="relative h-[34rem] overflow-hidden rounded-[2.1rem] 2xl:h-[44rem] bg-[#f2f2f4] text-[#111]">
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-[24rem] flex-col rounded-[2.6rem] bg-[#0d0e10] p-2.5 shadow-lifted ring-1 ring-[#3a3d44]">
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[2.1rem] bg-[#f2f2f4] text-[#111]">
         <div className="absolute inset-x-0 top-0 z-20 flex h-11 items-center justify-between px-7 text-xs font-semibold">
           <span className={cn(screen === "home" && "text-white")}>9:41</span>
           <span className="absolute top-2.5 left-1/2 h-6 w-24 -translate-x-1/2 rounded-full bg-black" />
