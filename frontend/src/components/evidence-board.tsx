@@ -61,7 +61,7 @@ export function EvidenceBoard({
           <h2 id="board-heading" className="text-2xl">Evidence board</h2>
           <p className="mt-1 max-w-[70ch] text-sm text-muted">
             Mark which red flag each piece of evidence proves. Each tag uses 1 investigation point, and
-            removing a tag doesn’t give it back. A wrong tag also takes 2 marks off your final score.
+            removing a tag gives it back. A wrong tag also takes 2 marks off your final score.
           </p>
         </div>
         <p role="status" className="paper rounded-sm bg-paper px-3 py-2 font-mono text-sm shadow-card tabular">

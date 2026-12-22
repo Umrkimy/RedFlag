@@ -65,13 +65,15 @@ def add_tag(db: Session, game: GameSession, evidence_id: str, flag_id: str) -> N
 
 
 def remove_tag(db: Session, game: GameSession, evidence_id: str, flag_id: str) -> None:
-    db.execute(
+    removed = db.execute(
         delete(Tag).where(
             Tag.session_id == game.id,
             Tag.evidence_id == evidence_id,
             Tag.flag_id == flag_id,
         )
     )
+    if removed.rowcount:
+        game.points_used -= 1
     db.commit()
 
 

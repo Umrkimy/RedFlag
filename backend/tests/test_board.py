@@ -100,7 +100,7 @@ def test_same_tag_twice_costs_once(player):
     assert response.json()["points_left"] == 14
 
 
-def test_untag_does_not_refund(player):
+def test_untag_refunds_the_point(player):
     session_id = collect_all(player)
     tag(player, session_id, "ev_job_ad", "rf_unrealistic_pay")
 
@@ -110,7 +110,18 @@ def test_untag_does_not_refund(player):
 
     assert response.status_code == 200
     assert response.json()["tags"] == []
-    assert response.json()["points_left"] == 14
+    assert response.json()["points_left"] == 15
+
+
+def test_untag_twice_refunds_once(player):
+    session_id = collect_all(player)
+    tag(player, session_id, "ev_job_ad", "rf_unrealistic_pay")
+    url = f"/sessions/{session_id}/tags/ev_job_ad/rf_unrealistic_pay"
+
+    player.delete(url)
+    response = player.delete(url)
+
+    assert response.json()["points_left"] == 15
 
 
 def test_tag_needs_collected_evidence(player):
@@ -140,6 +151,12 @@ def test_tag_runs_out_of_points(player):
     response = tag(player, session_id, "ev_ssm_search", "rf_unregistered_company")
 
     assert response.status_code == 409
+
+    evidence_id, flag_id = pairs[0]
+    player.delete(f"/sessions/{session_id}/tags/{evidence_id}/{flag_id}")
+    response = tag(player, session_id, "ev_ssm_search", "rf_unregistered_company")
+
+    assert response.status_code == 201
 
 
 def test_report_scores_and_locks_session(player):
