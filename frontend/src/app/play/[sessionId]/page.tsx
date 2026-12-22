@@ -368,7 +368,7 @@ function Investigation({ sessionId, username }: { sessionId: string; username: s
           <Button variant="secondary" aria-pressed={"notebook" in windows} className="bg-[#3f6e4a] text-white" onClick={() => ("notebook" in windows ? closeWindow("notebook") : focusWindow("notebook"))}>
             <BookOpen aria-hidden="true" className="size-4" /> Notebook
           </Button>
-          <Button data-tour="board" variant="secondary" aria-pressed={showBoard} onClick={() => setShowBoard(!showBoard)} className="bg-manila text-[#3a2f17]">
+          <Button data-tour="board" variant="secondary" aria-pressed={showBoard} onClick={() => { setShowBoard(!showBoard); setTourRun(0); }} className="bg-manila text-[#3a2f17]">
             <PinIcon aria-hidden="true" className="size-4" /> {showBoard ? "Back to the desk" : "Evidence board"}
           </Button>
           <Button disabled={!canReport} aria-describedby={canReport ? undefined : "report-needs-tags"} onClick={() => router.push(casePath + "/report")}>
@@ -378,7 +378,7 @@ function Investigation({ sessionId, username }: { sessionId: string; username: s
         {boardState && !canReport && (
           <div id="report-needs-tags" className="flex w-full flex-wrap items-center justify-end gap-3 text-sm text-muted">
             <p>Tag at least {minTags} red flags on the Evidence board first <span className="font-mono tabular">({tagCount}/{minTags})</span></p>
-            {!showBoard && <Button variant="ghost" onClick={() => setShowBoard(true)}>Open Evidence board</Button>}
+            {!showBoard && <Button variant="ghost" onClick={() => { setShowBoard(true); setTourRun(0); }}>Open Evidence board</Button>}
           </div>
         )}
         <AnimatePresence>
@@ -511,7 +511,7 @@ function Investigation({ sessionId, username }: { sessionId: string; username: s
       )}
       <InterviewScene open={roomOpen} onClose={() => setRoomOpen(false)} sessionId={sessionId} evidence={evidence} pins={pins} onPin={pin} onNotice={notify} />
       <Toast notice={notice} onDone={clearNotice} />
-      {collected.data && !showBoard && <Tutorial key={tourRun} steps={tour} user={username} replay={tourRun > 0} />}
+      {collected.data && !showBoard && <Tutorial key={tourRun} steps={tour} user={username} replay={tourRun > 0} onClose={() => setTourRun(0)} />}
     </section>
   );
 }
