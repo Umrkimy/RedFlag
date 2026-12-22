@@ -215,6 +215,10 @@ function Thread({
   const lastAsked = [...conversation].reverse().find(({ role }) => role === "user");
   const asked = new Set(conversation.filter(({ role }) => role === "user").map(({ content }) => content));
   const byId = new Map(evidence.map((item) => [item.id, item]));
+  const shown = new Set(conversation
+    .filter(({ role }) => role === "user")
+    .map(({ content }) => content.match(/^\[(?:Presented|I show you the evidence): ([\s\S]+)\]$/)?.[1])
+    .filter(Boolean));
   const chips = suggestions[character.id].filter((chip) => (!chip.needs || byId.has(chip.needs)) && !asked.has(chip.text));
 
   useEffect(() => {
@@ -321,52 +325,6 @@ function Thread({
             Story changed
           </motion.p>
         )}
-        <aside aria-label="Questions" className="absolute top-2 right-0 flex max-h-full w-[min(24rem,34vw)] flex-col gap-2 overflow-y-auto">
-          <h2 className="flex items-center gap-2 text-lg"><MessageCircleQuestion aria-hidden="true" className="size-5 text-lamp" /> Ask {character.name}</h2>
-          <ul className="space-y-2">
-            <AnimatePresence initial={false}>
-              {chips.map((chip, index) => {
-                const source = chip.needs ? byId.get(chip.needs) : undefined;
-                return (
-                  <motion.li key={chip.text} initial={reduceMotion ? false : { opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0, transition: { delay: index * 0.05 } }} exit={{ opacity: 0, x: 20 }}>
-                    <button
-                      type="button"
-                      disabled={!ready}
-                      onClick={() => void send(chip.text)}
-                      className={cn(
-                        "w-full rounded-sm border px-4 py-2.5 text-left text-base transition-colors focus-visible:outline-2 focus-visible:outline-lamp disabled:opacity-50",
-                        source ? "border-lamp/60 bg-[#2e2416]/90 hover:bg-[#3d2f1b]" : "border-white/15 bg-black/55 hover:bg-black/75",
-                      )}
-                    >
-                      {chip.text}
-                      {source && (
-                        <span className="mt-1 flex items-center gap-1.5 text-xs text-lamp">
-                          <Paperclip aria-hidden="true" className="size-3.5" /> Unlocked by your evidence: {source.title}
-                        </span>
-                      )}
-                    </button>
-                  </motion.li>
-                );
-              })}
-            </AnimatePresence>
-          </ul>
-          <form onSubmit={(event) => { event.preventDefault(); void send(); }} className="flex gap-2">
-            <label htmlFor="interview-message" className="sr-only">Ask {character.name} your own question</label>
-            <input
-              id="interview-message"
-              maxLength={500}
-              autoComplete="off"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              disabled={!ready}
-              placeholder="Your own question…"
-              className="min-h-11 min-w-0 flex-1 rounded-sm border border-white/15 bg-black/60 px-3 text-base text-[#f3ead8] placeholder:text-[#a99d88] focus-visible:outline-2 focus-visible:outline-lamp"
-            />
-            <button type="submit" aria-label="Ask" disabled={!draft.trim() || !ready} className="grid min-h-11 w-11 place-items-center rounded-sm bg-red text-white hover:bg-red/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-lamp">
-              <Send aria-hidden="true" className="size-4" />
-            </button>
-          </form>
-        </aside>
         <AnimatePresence>
           {showLog && (
             <motion.div
@@ -403,7 +361,8 @@ function Thread({
           )}
         </AnimatePresence>
       </div>
-      <div className="relative mx-auto w-full max-w-6xl">
+      <div className="mx-auto grid w-full max-w-[96rem] items-end gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,27rem)]">
+      <div className="relative">
         <AnimatePresence>
           {choosing && (
             <motion.ul
@@ -423,9 +382,14 @@ function Thread({
                     onClick={() => void send(undefined, item)}
                     disabled={!ready}
                     style={{ rotate: `${[-2, 1.5, -1, 2][index % 4]}deg` }}
-                    className="block w-44 cursor-grab rounded-sm bg-manila p-3 pt-4 text-left text-sm font-semibold text-[#3b2f17] shadow-lifted transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lamp disabled:opacity-60"
+                    className={cn("block w-44 cursor-grab rounded-sm p-3 pt-4 text-left text-sm font-semibold text-[#3b2f17] shadow-lifted transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lamp disabled:opacity-60", shown.has(item.title) ? "bg-[#cdbf9c]" : "bg-manila")}
                   >
-                    <Paperclip aria-hidden="true" className="mb-1 size-4 -rotate-12 text-[#7a6136]" />
+                    <span className="mb-1 flex items-center justify-between">
+                      <Paperclip aria-hidden="true" className="size-4 -rotate-12 text-[#7a6136]" />
+                      {shown.has(item.title) && (
+                        <span className="flex items-center gap-0.5 rounded-sm bg-[#2e6b45] px-1.5 py-0.5 text-[11px] text-white"><Check aria-hidden="true" className="size-3" /> Shown</span>
+                      )}
+                    </span>
                     <span className="line-clamp-3">{item.title}</span>
                   </button>
                 </li>
@@ -494,6 +458,53 @@ function Thread({
             {choosing && <p className="self-center text-sm text-[#c9bca4]">Click a card, or drag it onto {character.name}.</p>}
           </div>
         </motion.div>
+      </div>
+          <aside aria-label="Questions" className="flex max-h-[42vh] flex-col gap-2 overflow-y-auto rounded-sm border border-[#6b5639] bg-[#14100c]/92 p-4 shadow-[0_-10px_40px_rgb(0_0_0/0.5)] backdrop-blur-sm">
+            <h2 className="flex items-center gap-2 text-lg"><MessageCircleQuestion aria-hidden="true" className="size-5 text-lamp" /> Ask {character.name}</h2>
+            <ul className="space-y-2">
+              <AnimatePresence initial={false}>
+                {chips.map((chip, index) => {
+                  const source = chip.needs ? byId.get(chip.needs) : undefined;
+                  return (
+                    <motion.li key={chip.text} initial={reduceMotion ? false : { opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0, transition: { delay: index * 0.05 } }} exit={{ opacity: 0, x: 20 }}>
+                      <button
+                        type="button"
+                        disabled={!ready}
+                        onClick={() => void send(chip.text)}
+                        className={cn(
+                          "w-full rounded-sm border px-4 py-2.5 text-left text-base transition-colors focus-visible:outline-2 focus-visible:outline-lamp disabled:opacity-50",
+                          source ? "border-lamp/60 bg-[#2e2416]/90 hover:bg-[#3d2f1b]" : "border-white/15 bg-black/55 hover:bg-black/75",
+                        )}
+                      >
+                        {chip.text}
+                        {source && (
+                          <span className="mt-1 flex items-center gap-1.5 text-xs text-lamp">
+                            <Paperclip aria-hidden="true" className="size-3.5" /> Unlocked by your evidence: {source.title}
+                          </span>
+                        )}
+                      </button>
+                    </motion.li>
+                  );
+                })}
+              </AnimatePresence>
+            </ul>
+            <form onSubmit={(event) => { event.preventDefault(); void send(); }} className="flex gap-2">
+              <label htmlFor="interview-message" className="sr-only">Ask {character.name} your own question</label>
+              <input
+                id="interview-message"
+                maxLength={500}
+                autoComplete="off"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                disabled={!ready}
+                placeholder="Your own question…"
+                className="min-h-11 min-w-0 flex-1 rounded-sm border border-white/15 bg-black/60 px-3 text-base text-[#f3ead8] placeholder:text-[#a99d88] focus-visible:outline-2 focus-visible:outline-lamp"
+              />
+              <button type="submit" aria-label="Ask" disabled={!draft.trim() || !ready} className="grid min-h-11 w-11 place-items-center rounded-sm bg-red text-white hover:bg-red/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-lamp">
+                <Send aria-hidden="true" className="size-4" />
+              </button>
+            </form>
+          </aside>
       </div>
     </div>
   );

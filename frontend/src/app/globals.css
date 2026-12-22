@@ -170,8 +170,3 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .chroma, .crt, .motion-loop, .motion-loop * { animation: none !important; }
 }
-
-@keyframes rain-shadow {
-  from { background-position: 0 0, 0 0; }
-  to { background-position: 0 40px, 0 0; }
-}
