@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 
 const variants = {
   primary: "pixel-btn bg-red text-white",
-  secondary: "pixel-btn bg-[#3a3027] text-ink",
+  secondary: "pixel-btn bg-[#4a3d2e] text-[#f3ead8]",
   ghost: "rounded-md border border-transparent text-ink hover:bg-soft",
 };
 

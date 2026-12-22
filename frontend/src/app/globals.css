@@ -254,3 +254,8 @@ body {
   outline: 3px solid var(--color-lamp);
   outline-offset: 2px;
 }
+
+@keyframes ring {
+  0%, 100% { transform: rotate(-9deg); }
+  50% { transform: rotate(9deg); }
+}
