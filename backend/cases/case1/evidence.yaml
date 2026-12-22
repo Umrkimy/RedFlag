@@ -96,9 +96,13 @@ items:
     location: desk
     spot: papers
     content: |
-      OFFER LETTER - Nexora Media Sdn Bhd
-      Position: Online Product Reviewer. Salary: RM6,000 per month.
-      No office address. Signed by "HR Department". Contact only through WhatsApp.
+      NEXORA MEDIA SDN BHD
+      OFFER OF EMPLOYMENT
+      Dear Aina binti Roslan,
+      We are pleased to offer you the position of Online Product Reviewer with a salary of RM6,000 per month. No experience is needed and you can work from home.
+      To secure your slot, please complete the registration with our HR team. All communication is through WhatsApp only.
+      Yours sincerely,
+      HR Department
     purpose: Shows a too-good-to-be-true salary and a missing address and named signatory.
 
   - id: ev_ssm_search
