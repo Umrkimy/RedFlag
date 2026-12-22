@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, FileStack, Users, X } from "lucide-react";
+import { BookOpen, FileStack, Paperclip, Users, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { Button } from "@/components/button";
 import { CaseSkeleton } from "@/components/case-skeleton";
 import { DeskWindow } from "@/components/desk/desk-window";
-import { EVIDENCE_DRAG, InterviewRoom, type Pin } from "@/components/desk/interview-room";
+import { EVIDENCE_DRAG, InterviewScene, type Pin } from "@/components/desk/interview-room";
 import { Laptop } from "@/components/desk/laptop";
 import { Papers } from "@/components/desk/papers";
 import { Phone } from "@/components/desk/phone";
@@ -39,8 +39,10 @@ const layout: Record<WindowId, { x: number; y: number; width: number; height: nu
   notebook: { x: 300, y: 200, width: 400, height: 480, minWidth: 300, minHeight: 260, title: "Notebook" },
 };
 
-function startBox(id: WindowId) {
-  const { x, y, width, height } = layout[id];
+function startBox(id: WindowId, order: number) {
+  const { width, height } = layout[id];
+  const x = layout[id].x + order * 28;
+  const y = layout[id].y + order * 24;
   const scale = typeof window !== "undefined" && window.innerWidth >= 1800 ? 1.3 : 1;
   return { x, y, width: Math.round(width * scale), height: Math.round(height * scale) };
 }
@@ -188,12 +190,12 @@ function Investigation({ sessionId }: { sessionId: string }) {
 
   const windowBody: Record<WindowId, () => ReactNode> = {
     phone: () => (
-      <div className="h-full bg-[#15171b] p-4">
+      <div className="h-full bg-[#17120e] p-4">
         <Phone evidence={evidence} opened={openedApps} read={read} loadingSpot={loadingSpot} onOpenApp={(spot) => void openApp(spot)} onRead={markRead} />
       </div>
     ),
     laptop: () => (
-      <div className="h-full bg-[#15171b] p-4">
+      <div className="h-full bg-[#17120e] p-4">
         <Laptop unlocked={Boolean(laptopCode)} evidence={evidence} read={read} onUnlock={unlock} onRead={markRead} />
       </div>
     ),
@@ -249,12 +251,15 @@ function Investigation({ sessionId }: { sessionId: string }) {
   return (
     <section className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl tracking-tight">The Nexora job</h1>
+        <h1 className="flex items-center gap-3 text-3xl tracking-tight">
+          <span className="rounded-sm bg-manila px-2 py-0.5 font-mono text-sm font-medium tracking-normal text-[#4a3d1f]">Case 01</span>
+          The Nexora job
+        </h1>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" aria-pressed={trayOpen} onClick={() => setTrayOpen(!trayOpen)}>
-            <FileStack aria-hidden="true" className="size-4" /> Evidence <span className="font-mono tabular">{evidence.length}</span>
+            <FileStack aria-hidden="true" className="size-4" /> Tray <span className="font-mono tabular">{evidence.length}</span>
           </Button>
-          <Button variant="secondary" aria-pressed={roomOpen} onClick={() => setRoomOpen(!roomOpen)}>
+          <Button variant="secondary" aria-haspopup="dialog" onClick={() => setRoomOpen(true)}>
             <Users aria-hidden="true" className="size-4" /> Interview
           </Button>
           <Button variant="secondary" aria-pressed={"notebook" in windows} onClick={() => ("notebook" in windows ? closeWindow("notebook") : focusWindow("notebook"))}>
@@ -284,14 +289,14 @@ function Investigation({ sessionId }: { sessionId: string }) {
                 initial={reduceMotion ? false : { opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
-                className="shrink-0 rounded-md border border-line/70 bg-[#181a1f] p-3 lg:w-60 2xl:w-72"
+                className="shrink-0 rounded-md border border-line/70 bg-[#1c1712] p-3 lg:w-60 2xl:w-72"
               >
                 <h2 className="text-lg">Evidence</h2>
-                <p className="mb-3 text-xs text-muted">Drag a card onto a character to show it to them.</p>
+                <p className="mb-3 text-xs text-muted">Click to read. Show them to people in the Interview room.</p>
                 {evidence.length === 0 && <p className="text-sm text-muted">Search Aina’s things on the desk.</p>}
                 <ul className="space-y-1.5">
                   <AnimatePresence initial={false}>
-                    {evidence.map((item, index) => (
+                    {evidence.map((item) => (
                       <motion.li key={item.id} initial={reduceMotion ? false : { opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}>
                         <button
                           type="button"
@@ -302,13 +307,13 @@ function Investigation({ sessionId }: { sessionId: string }) {
                           }}
                           onClick={() => showEvidence(item)}
                           className={cn(
-                            "flex min-h-11 w-full cursor-grab items-center gap-2 rounded-sm border-l-4 border-manila-edge bg-soft px-2.5 py-2 text-left text-sm shadow-card transition-[transform,background-color] hover:bg-[#323843] duration-200 ease-out hover:translate-x-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red active:cursor-grabbing",
+                            "flex min-h-11 w-full cursor-grab items-start gap-2 rounded-sm bg-soft px-2.5 py-2 text-left text-sm shadow-card transition-[transform,background-color] hover:bg-[#3a3027] duration-200 ease-out hover:translate-x-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red active:cursor-grabbing",
                             selectedId === item.id && "evidence" in windows && "ring-2 ring-red",
                           )}
                         >
-                          <span className="font-mono text-xs text-muted tabular">{String(index + 1).padStart(2, "0")}</span>
-                          <span className="min-w-0 flex-1 truncate">{item.title}</span>
-                          {!read.includes(item.id) && <span className="size-2 shrink-0 rounded-full bg-red"><span className="sr-only">Not read</span></span>}
+                          <Paperclip aria-hidden="true" className="mt-0.5 size-4 shrink-0 -rotate-12 text-manila-edge" />
+                          <span className="line-clamp-2 min-w-0 flex-1">{item.title}</span>
+                          {!read.includes(item.id) && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-red"><span className="sr-only">Not read</span></span>}
                         </button>
                       </motion.li>
                     ))}
@@ -330,8 +335,11 @@ function Investigation({ sessionId }: { sessionId: string }) {
                       type="button"
                       onClick={() => openProp(id)}
                       aria-pressed={id in windows}
-                      className="group flex w-36 flex-col items-center rounded-sm p-2 text-center transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red aria-pressed:bg-white/5"
+                      className="group relative flex w-36 flex-col items-center rounded-sm p-2 text-center transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red aria-pressed:bg-white/5"
                     >
+                      {id === "phone" && openedApps.length === 0 && openIds.length === 0 && (
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-sm ring-2 ring-lamp/70 motion-safe:animate-pulse" />
+                      )}
                       <span className="block h-20 w-32 transition-transform duration-300 ease-out group-hover:-translate-y-1"><Art /></span>
                       <span className="text-sm font-semibold">{label}</span>
                       <span className="text-xs text-muted">{status[id]}</span>
@@ -341,8 +349,8 @@ function Investigation({ sessionId }: { sessionId: string }) {
               })}
             </ul>
             {openIds.length === 0 && (
-              <p className="pointer-events-none absolute inset-x-0 top-1/2 hidden text-center font-serif text-lg text-muted/70 lg:block">
-                Pick up Aina’s phone, laptop or papers to start.
+              <p className="pointer-events-none absolute inset-x-0 top-1/2 hidden text-center font-serif text-2xl text-ink/80 lg:block">
+                Start with Aina’s phone. Her laptop and papers are here too.
               </p>
             )}
             <div className={wide ? "pointer-events-none absolute inset-0 *:pointer-events-auto" : "mt-4 space-y-4"}>
@@ -351,7 +359,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
                   <DeskWindow
                     key={id}
                     title={layout[id].title}
-                    box={startBox(id)}
+                    box={startBox(id, openIds.indexOf(id))}
                     minWidth={layout[id].minWidth}
                     minHeight={layout[id].minHeight}
                     keepRatio={layout[id].keepRatio}
@@ -367,23 +375,9 @@ function Investigation({ sessionId }: { sessionId: string }) {
               </AnimatePresence>
             </div>
           </div>
-          <AnimatePresence initial={false}>
-            {roomOpen && (
-              <motion.aside
-                key="room"
-                aria-label="Interview room"
-                initial={reduceMotion ? false : { opacity: 0, x: 24 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
-                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                className="relative shrink-0 rounded-md border border-line/70 bg-[#181a1f] lg:w-[25rem] 2xl:w-[31rem]"
-              >
-                <InterviewRoom sessionId={sessionId} evidence={evidence} pins={pins} onPin={pin} onNotice={notify} />
-              </motion.aside>
-            )}
-          </AnimatePresence>
         </div>
       )}
+      <InterviewScene open={roomOpen} onClose={() => setRoomOpen(false)} sessionId={sessionId} evidence={evidence} pins={pins} onPin={pin} onNotice={notify} />
       <Toast notice={notice} onDone={clearNotice} />
     </section>
   );

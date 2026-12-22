@@ -4,7 +4,8 @@ import { Camera, ChevronLeft, Image as ImageIcon, Landmark, MessageCircle, Messa
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 
-import { EvidenceContent, type Evidence } from "@/components/evidence-viewer";
+import { AppScreen, PhotoThumb } from "@/components/desk/app-screens";
+import type { Evidence } from "@/components/evidence-viewer";
 import { bankHistory, phoneApps, type Spot } from "@/lib/desk-data";
 import { cn } from "@/lib/cn";
 
@@ -117,9 +118,9 @@ export function Phone({
                 </button>
                 <span className="ml-auto truncate pr-2 text-sm font-semibold">{item ? item.title : current.label}</span>
               </div>
-              <div className="paper min-h-0 flex-1 overflow-y-auto p-3">
+              <div className={cn("min-h-0 flex-1 overflow-y-auto", !item && "paper p-3")}>
                 {loadingSpot === current.spot && <p role="status" className="p-3 text-center text-sm text-[#666]">Opening {current.label}…</p>}
-                {item ? <EvidenceContent evidence={item} /> : (
+                {item ? <AppScreen evidence={item} /> : (
                   <>
                     {loadingSpot !== current.spot && items.length === 0 && (
                       <p className="p-4 text-center text-sm text-[#666]">Nothing about the job here.</p>
@@ -133,17 +134,18 @@ export function Phone({
                             className={cn(
                               "flex w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red",
                               current.spot === "gallery"
-                                ? "aspect-square flex-col justify-end rounded-lg bg-gradient-to-br from-[#d9dde3] to-[#b7bec8] p-2 text-xs font-medium"
+                                ? "relative aspect-square flex-col justify-end overflow-hidden rounded-lg bg-[#1c1c1e] p-2 text-xs font-medium text-white"
                                 : "min-h-14 items-center gap-3 px-3 py-2.5 hover:bg-black/[0.03]",
                             )}
                           >
+                            {current.spot === "gallery" && <PhotoThumb content={entry.content} />}
                             {current.spot !== "gallery" && (
                               <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold text-white" style={{ background: current.color }}>
                                 {entry.title[0]}
                               </span>
                             )}
-                            <span className="min-w-0 flex-1">
-                              <span className="flex items-center gap-1.5 text-sm font-semibold">
+                            <span className={cn("min-w-0 flex-1", current.spot === "gallery" && "relative flex-none rounded bg-black/60 px-1.5 py-1")}>
+                              <span className={cn("flex items-center gap-1.5 font-semibold", current.spot === "gallery" ? "text-xs" : "text-sm")}>
                                 <span className="truncate">{entry.title}</span>
                                 {!read.includes(entry.id) && <span className="size-2 shrink-0 rounded-full" style={{ background: current.color }}><span className="sr-only">Unread</span></span>}
                               </span>
