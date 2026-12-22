@@ -9,6 +9,7 @@ from app.services.answer_key import load_answer_key
 from app.services.evidence import load_evidence
 
 CHUNKS_PER_FLAG = 3
+OWN_SOURCE_CHUNKS = 8
 ADVICE_SOURCE = "S11"
 ADVICE = (
     "If you or someone you know has paid a scammer, call the bank or the National "
@@ -47,7 +48,7 @@ def build(db: Session, game: GameSession, result: ResultOut) -> DebriefOut:
     labels = [f.search or f"{f.label} (job scam warning sign)" for f in key.flags]
 
     retrieved = {
-        flag.id: rag.search(db, vector, CHUNKS_PER_FLAG, flag.sources)
+        flag.id: rag.search(db, vector, OWN_SOURCE_CHUNKS, flag.sources)
         or rag.search(db, vector, CHUNKS_PER_FLAG)
         for flag, vector in zip(key.flags, llm.embed(labels), strict=True)
     }

@@ -2,6 +2,7 @@ import json
 import random
 
 import pytest
+from sqlalchemy import delete, select
 
 from app.core.db import SessionLocal
 from app.models import SourceChunk
@@ -28,6 +29,7 @@ class FakeWriter:
 
     def __call__(self, system_prompt, message):
         self.calls += 1
+        self.last = message
         flags = json.loads(message)
         return {
             "flags": [
@@ -43,12 +45,22 @@ class FakeWriter:
 
 @pytest.fixture
 def writer(migrated_db, monkeypatch):
+    columns = [c.name for c in SourceChunk.__table__.columns if c.name != "id"]
+    with SessionLocal() as db:
+        saved = [
+            {name: getattr(chunk, name) for name in columns}
+            for chunk in db.scalars(select(SourceChunk))
+        ]
     monkeypatch.setattr(llm, "embed", fake_embed)
     fake = FakeWriter()
     monkeypatch.setattr(llm, "generate_json", fake)
     with SessionLocal() as db:
         rag.ingest(db, rag.load_documents())
-    return fake
+    yield fake
+    with SessionLocal() as db:
+        db.execute(delete(SourceChunk))
+        db.add_all(SourceChunk(**row) for row in saved)
+        db.commit()
 
 
 def submitted_session(client):
@@ -152,3 +164,14 @@ def test_uncited_explanation_is_dropped(player, writer, monkeypatch):
     fee = next(f for f in body["flags"] if f["id"] == "rf_upfront_fee")
     assert fee["explanation"] == debrief.NO_SOURCE
     assert fee["citations"] == []
+
+
+def test_flag_gets_every_chunk_of_its_own_sources(player, writer):
+    session_id = submitted_session(player)
+
+    player.get(f"/sessions/{session_id}/debrief")
+
+    sent = {f["id"]: f for f in json.loads(writer.last)}
+    s20 = next(d for d in rag.load_documents() if d.id == "S20")
+    fee = sorted(c["text"] for c in sent["rf_upfront_fee"]["sources"])
+    assert fee == sorted(s20.chunks)
