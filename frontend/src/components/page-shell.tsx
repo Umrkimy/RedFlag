@@ -39,7 +39,7 @@ export function PageShell({ username, wide, children }: { username?: string; wid
 
   return (
     <div className="min-h-dvh bg-bg text-ink">
-      <header className="border-b border-line/70 bg-bg/80 backdrop-blur-sm">
+      <header className="relative z-20 border-b border-line/70 bg-bg/80 backdrop-blur-sm">
         <div className={cn("mx-auto flex min-h-16 items-center justify-between gap-4 px-4 sm:px-6", wide ? "max-w-[160rem]" : "max-w-7xl")}>
           <div className="flex shrink-0 items-center gap-2">
             <Image src="/logo.png" alt="" width={32} height={32} className="size-8 object-contain" />

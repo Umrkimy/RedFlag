@@ -5,6 +5,8 @@ import { BookmarkPlus, Check, DoorOpen, FileStack, History, MessageCircleQuestio
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 
+import { NightCity } from "@/components/ambient/night-city";
+import { Weather } from "@/components/ambient/weather";
 import { ErrorText } from "@/components/error-text";
 import type { Evidence } from "@/components/evidence-viewer";
 import { LoadFeedback } from "@/components/load-feedback";
@@ -60,18 +62,30 @@ function Typewriter({ text, instant }: { text: string; instant: boolean }) {
 function Room({ lightsOn }: { lightsOn: boolean }) {
   const reduceMotion = useReducedMotion();
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div aria-hidden="true" className="motion-loop pointer-events-none absolute inset-0 overflow-hidden">
       <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,rgb(255_255_255/0.025)_0_1px,transparent_1px_12rem),linear-gradient(#2b2621,#1b1713_62%,#100d0b)]" />
-      <div className="absolute top-[14%] left-[6%] hidden h-[38%] w-[22%] rounded-sm border-[6px] border-[#2f2b27] bg-[linear-gradient(115deg,#0d1114_0%,#1a2228_38%,#0d1114_42%,#141a1e_70%,#0b0e10)] shadow-[inset_0_0_40px_rgb(0_0_0/0.8)] md:block" />
-      <div className="absolute top-0 left-1/2 h-[7%] w-px -translate-x-1/2 bg-[#5a4d40]" />
-      <div className="absolute top-[7%] left-1/2 h-8 w-28 -translate-x-1/2 rounded-t-[50%] bg-[linear-gradient(#3d352c,#1e1a16)]" />
+      <div className="absolute top-[12%] left-[5%] hidden aspect-[4/3] w-[24%] overflow-hidden rounded-sm border-[8px] border-[#2f2b27] shadow-[inset_0_0_30px_rgb(0_0_0/0.8),0_10px_30px_rgb(0_0_0/0.5)] md:block">
+        <NightCity className="absolute inset-0 size-full" />
+        <Weather rain={70} className="absolute inset-0 size-full" />
+        <div className="absolute inset-0 bg-[#cfe0ff] opacity-0" style={{ animation: "lightning 13s 3s infinite" }} />
+        <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_22%,#2f2b27_22%_24%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgb(255_255_255/0.06)_38%,transparent_46%)]" />
+      </div>
       <div className="absolute inset-0 bg-[url('/scenes/interrogation-room.png')] bg-cover bg-center" />
-      <motion.div
-        initial={reduceMotion ? false : { opacity: 0 }}
-        animate={{ opacity: lightsOn ? [0, 0.7, 0.15, 0.9, 0.5, 1] : 0 }}
-        transition={{ duration: 1.1, times: [0, 0.15, 0.3, 0.5, 0.65, 1] }}
-        className="absolute inset-0 bg-[radial-gradient(ellipse_34%_62%_at_50%_4%,rgb(255_214_150/0.34),transparent_72%)]"
-      />
+      <div className="absolute inset-0 bg-[rgb(190_210_255/0.12)] opacity-0" style={{ animation: "lightning 13s 3s infinite" }} />
+      <div className="absolute top-0 left-1/2 h-full w-[70%] -translate-x-1/2 origin-top" style={reduceMotion ? undefined : { animation: "lamp-swing 6s ease-in-out infinite" }}>
+        <div className="absolute top-0 left-1/2 h-[7%] w-px -translate-x-1/2 bg-[#5a4d40]" />
+        <div className="absolute top-[7%] left-1/2 h-8 w-28 -translate-x-1/2 rounded-t-[50%] bg-[linear-gradient(#3d352c,#1e1a16)]" />
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: lightsOn ? [0, 0.7, 0.15, 0.9, 0.5, 1] : 0 }}
+          transition={{ duration: 1.1, times: [0, 0.15, 0.3, 0.5, 0.65, 1] }}
+          className="absolute inset-0"
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_48%_62%_at_50%_6%,rgb(255_214_150/0.36),transparent_72%)]" style={{ animation: "lamp-flicker 9s infinite" }} />
+        </motion.div>
+      </div>
+      <Weather dust={50} className="absolute inset-0 size-full" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_90%_80%_at_50%_45%,transparent_45%,rgb(0_0_0/0.7))]" />
     </div>
   );
@@ -116,7 +130,7 @@ export function InterviewScene({
           <Room lightsOn={open} />
           <div className="relative grid h-full grid-rows-[auto_minmax(0,1fr)]">
             <header className="flex flex-wrap items-center gap-3 px-4 pt-3 sm:px-6">
-              <p className="font-serif text-lg font-semibold">Interview room</p>
+              <p className="pixel chroma text-lg text-[#ffe9e4]">Interview room</p>
               <div role="group" aria-label="Who to interview" className="mx-auto flex gap-2">
                 {characters.map((person) => (
                   <button
@@ -157,6 +171,7 @@ export function InterviewScene({
               onNotice={onNotice}
             />
           </div>
+          <div aria-hidden="true" className="crt pointer-events-none absolute inset-0 z-50" />
         </motion.dialog>
       )}
     </AnimatePresence>
