@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { BookmarkPlus, Check, History, Send } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
@@ -125,8 +126,8 @@ function Thread({
     params: { path: { session_id: sessionId, character_id: character.id } },
     signal,
   }), [character.id, sessionId]);
-  const history = useApiData(loadHistory, "Couldn’t load this interview. Try again.");
-  const [messages, setMessages] = useState<Message[]>([]);
+  const history = useApiData(["chat", sessionId, character.id], loadHistory, "Couldn’t load this interview. Try again.");
+  const queryClient = useQueryClient();
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
@@ -135,7 +136,7 @@ function Thread({
   const [error, setError] = useState<string | null>(null);
   const log = useRef<HTMLDivElement>(null);
 
-  const conversation: Message[] = [...(history.data ?? []), ...messages];
+  const conversation: Message[] = history.data ?? [];
   const last = [...conversation].reverse().find(({ role }) => role === "assistant");
   const lastAsked = [...conversation].reverse().find(({ role }) => role === "user");
   const asked = new Set(conversation.filter(({ role }) => role === "user").map(({ content }) => content));
@@ -163,7 +164,11 @@ function Thread({
 
       if (result.data) {
         const { reply, breakthrough } = result.data;
-        setMessages((previous) => [...previous, { role: "user", content }, { role: "assistant", content: reply, breakthrough }]);
+        queryClient.setQueryData<Message[]>(["chat", sessionId, character.id], (previous = []) => [
+          ...previous,
+          { role: "user", content },
+          { role: "assistant", content: reply, breakthrough },
+        ]);
         if (!item && !text) setDraft("");
         if (breakthrough) {
           setMood("caught");

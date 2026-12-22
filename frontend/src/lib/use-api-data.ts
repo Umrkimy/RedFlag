@@ -1,7 +1,7 @@
 "use client";
 
+import { useQuery, type QueryKey } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 
 import { apiErrorMessage } from "@/lib/api-error";
 
@@ -11,48 +11,42 @@ type ApiResponse<T> = {
   response: Response;
 };
 
-type LoadState<T> =
-  | { loading: true; data?: undefined; error?: undefined; status?: undefined }
-  | { loading: false; data: T; error?: undefined; status: number }
-  | { loading: false; data?: undefined; error: string; status?: number };
+export class ApiError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+  }
+}
 
 export function useApiData<T>(
+  key: QueryKey,
   load: (signal: AbortSignal) => Promise<ApiResponse<T>>,
   fallback: string,
 ) {
   const router = useRouter();
-  const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<LoadState<T>>({ loading: true });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function refresh() {
+  const query = useQuery<T, ApiError>({
+    queryKey: key,
+    queryFn: async ({ signal }) => {
+      let result: ApiResponse<T>;
       try {
-        const result = await load(controller.signal);
-        if (controller.signal.aborted) return;
-        if (result.response.status === 401) {
-          router.replace("/login");
-        } else if (result.data !== undefined) {
-          setState({ loading: false, data: result.data, status: result.response.status });
-        } else {
-          setState({
-            loading: false,
-            error: apiErrorMessage(result.error, fallback),
-            status: result.response.status,
-          });
-        }
+        result = await load(signal);
       } catch {
-        if (!controller.signal.aborted) setState({ loading: false, error: fallback });
+        throw new ApiError(fallback);
       }
-    }
-    void refresh();
-    return () => controller.abort();
-  }, [attempt, fallback, load, router]);
+      if (result.response.status === 401) {
+        router.replace("/login");
+        throw new ApiError(fallback, 401);
+      }
+      if (result.data === undefined) throw new ApiError(apiErrorMessage(result.error, fallback), result.response.status);
+      return result.data;
+    },
+    retry: (count, error) => error.status === undefined && count < 2,
+  });
 
-  function retry() {
-    setState({ loading: true });
-    setAttempt((value) => value + 1);
-  }
-
-  return { ...state, retry };
+  return {
+    loading: query.isPending,
+    data: query.data,
+    error: query.error?.message,
+    status: query.error?.status,
+    retry: () => void query.refetch(),
+  };
 }

@@ -19,7 +19,7 @@ function loadQuestions(signal: AbortSignal) {
 
 function PostTest() {
   const router = useRouter();
-  const questions = useApiData(loadQuestions, "Couldn’t load the post-test. Try again.");
+  const questions = useApiData(["post-test"], loadQuestions, "Couldn’t load the post-test. Try again.");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [comparison, setComparison] = useState<Schemas["ComparisonOut"] | null>(null);
