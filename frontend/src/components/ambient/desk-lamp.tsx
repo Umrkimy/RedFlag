@@ -2,7 +2,7 @@ export function DeskLamp() {
   return (
     <div aria-hidden="true" className="motion-loop pointer-events-none absolute inset-0 overflow-hidden">
       <div
-        className="absolute -top-10 right-[6%] h-[75%] w-[55%] origin-top-right bg-[radial-gradient(ellipse_60%_70%_at_85%_10%,rgb(255_210_140/0.22),transparent_70%)]"
+        className="absolute inset-0 bg-[radial-gradient(ellipse_38%_55%_at_90%_4%,rgb(255_210_140/0.2),transparent_100%)]"
         style={{ animation: "lamp-flicker 11s infinite" }}
       />
       <svg viewBox="0 0 40 30" shapeRendering="crispEdges" className="absolute -top-1 right-[4%] w-40 drop-shadow-[0_6px_10px_rgb(0_0_0/0.5)] [image-rendering:pixelated]">

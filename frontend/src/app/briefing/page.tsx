@@ -43,7 +43,7 @@ function Briefing({ username }: { username: string }) {
     <div className="relative z-10 mx-auto grid min-h-[calc(100dvh-12rem)] max-w-4xl content-center">
       <CityBackdrop />
       <div className="relative z-10">
-      <div className="ml-6 inline-block rounded-t-md bg-manila px-5 pt-2 pb-1 font-mono text-sm text-[#4a3d1f]">
+      <div className="pixel ml-6 inline-block rounded-t-md bg-manila px-5 pt-2 pb-1 text-xs text-[#4a3d1f]">
         Case 01 · Nexora Media
       </div>
       <div className="rounded-sm rounded-tl-none bg-manila p-3 shadow-lifted sm:p-4">

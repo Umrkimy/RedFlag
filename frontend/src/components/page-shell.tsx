@@ -43,7 +43,7 @@ export function PageShell({ username, wide, children }: { username?: string; wid
         <div className={cn("mx-auto flex min-h-16 items-center justify-between gap-4 px-4 sm:px-6", wide ? "max-w-[160rem]" : "max-w-7xl")}>
           <div className="flex shrink-0 items-center gap-2">
             <Image src="/logo.png" alt="" width={32} height={32} className="size-8 object-contain" />
-            <span className="font-serif text-xl font-semibold tracking-tight">RedFlag</span>
+            <span className="pixel text-lg text-[#ffe9e4]">RedFlag</span>
           </div>
           {username !== undefined && (
             <div className="flex min-w-0 items-center gap-1 sm:gap-3">
