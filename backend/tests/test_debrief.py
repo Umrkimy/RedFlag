@@ -97,6 +97,21 @@ def test_search_returns_nearest_chunk(migrated_db, monkeypatch):
     assert found[0].content == "beta"
 
 
+def test_search_can_stay_inside_mapped_sources(migrated_db, monkeypatch):
+    monkeypatch.setattr(llm, "embed", fake_embed)
+    docs = [
+        SourceDoc(id="T02", title="t", publisher="p", url="u", chunks=["beta"]),
+        SourceDoc(id="T03", title="t", publisher="p", url="u", chunks=["gamma"]),
+    ]
+    with SessionLocal() as db:
+        rag.ingest(db, docs)
+        found = rag.search(db, fake_vector("beta"), limit=3, source_ids=["T03"])
+        db.query(SourceChunk).filter(SourceChunk.source_id.in_(["T02", "T03"])).delete()
+        db.commit()
+
+    assert {c.source_id for c in found} == {"T03"}
+
+
 def test_debrief_before_report(player, writer):
     session_id = player.post("/sessions", json={"case_id": "case1"}).json()["id"]
 

@@ -47,7 +47,8 @@ def build(db: Session, game: GameSession, result: ResultOut) -> DebriefOut:
     labels = [f.search or f"{f.label} (job scam warning sign)" for f in key.flags]
 
     retrieved = {
-        flag.id: rag.search(db, vector, CHUNKS_PER_FLAG)
+        flag.id: rag.search(db, vector, CHUNKS_PER_FLAG, flag.sources)
+        or rag.search(db, vector, CHUNKS_PER_FLAG)
         for flag, vector in zip(key.flags, llm.embed(labels), strict=True)
     }
 
