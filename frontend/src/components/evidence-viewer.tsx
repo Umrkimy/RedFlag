@@ -1,9 +1,8 @@
-import { Camera, FileText, LockKeyhole, ReceiptText, Smartphone } from "lucide-react";
+import { FileText, LockKeyhole } from "lucide-react";
 
 import { AppScreen, phoneSpots } from "@/components/desk/app-screens";
 import { WebPage } from "@/components/desk/laptop";
 import type { Schemas } from "@/lib/api/client";
-import { cn } from "@/lib/cn";
 
 export type Evidence = Schemas["EvidenceOut"];
 
@@ -17,49 +16,6 @@ export function EvidenceContent({ evidence }: { evidence: Evidence }) {
     );
   }
   switch (kind) {
-    case "chat":
-      return (
-        <div className="space-y-2 rounded-md border border-line bg-soft p-3 sm:p-4">
-          {content.split("\n").filter((line) => line.trim()).map((line, index) => {
-            const message = line.match(/^([^:]{1,45}):\s*(.+)$/);
-            if (!message) return <p key={index} className="whitespace-pre-wrap break-words text-sm text-muted">{line}</p>;
-            const isAina = message[1].trim().toLowerCase() === "aina";
-            return (
-              <div key={index} className={cn("w-fit max-w-[90%] break-words rounded-lg px-3 py-2 text-sm", isAina ? "ml-auto bg-wa" : "bg-paper")}>
-                <p className="font-semibold">{message[1]}</p>
-                <p>{message[2]}</p>
-              </div>
-            );
-          })}
-        </div>
-      );
-    case "sms":
-      return (
-        <div className="mx-auto max-w-sm rounded-2xl border border-line bg-soft p-4">
-          <div className="mb-3 flex items-center gap-2 border-b border-line pb-3 text-sm font-medium text-muted">
-            <Smartphone aria-hidden="true" className="size-4" /> Text message
-          </div>
-          <p className="whitespace-pre-wrap break-words rounded-xl bg-paper p-3 text-sm">{content}</p>
-        </div>
-      );
-    case "post":
-      return (
-        <div className="rounded-md border border-line">
-          <div className="flex items-center gap-2 border-b border-line px-4 py-3 font-medium">
-            <Camera aria-hidden="true" className="size-4" /> Instagram
-          </div>
-          <p className="whitespace-pre-wrap break-words bg-soft p-4">{content}</p>
-        </div>
-      );
-    case "receipt":
-      return (
-        <div className="mx-auto max-w-sm border border-dashed border-line bg-soft p-4 font-mono text-sm">
-          <div className="mb-3 flex items-center gap-2 border-b border-dashed border-line pb-3 font-medium">
-            <ReceiptText aria-hidden="true" className="size-4" /> Transfer receipt
-          </div>
-          <p className="whitespace-pre-wrap break-words">{content}</p>
-        </div>
-      );
     case "document":
       return (
         <div className="border border-line bg-paper p-4 shadow-card">

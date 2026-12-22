@@ -2,12 +2,12 @@
 
 import { LogOut } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { CityBackdrop } from "@/components/ambient/city-backdrop";
 import { Button } from "@/components/button";
+import { PixelLogo } from "@/components/pixel-logo";
 import { ErrorText } from "@/components/error-text";
 import { api } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api-error";
@@ -44,7 +44,7 @@ export function PageShell({ username, wide, children }: { username?: string; wid
       <header className="relative z-20 border-b border-line/70 bg-bg/80 backdrop-blur-sm">
         <div className={cn("mx-auto flex min-h-16 items-center justify-between gap-4 px-4 sm:px-6", wide ? "max-w-[160rem]" : "max-w-7xl")}>
           <div className="flex shrink-0 items-center gap-2">
-            <Image src="/logo.png" alt="" width={32} height={32} className="size-8 object-contain" />
+            <PixelLogo className="size-8 [image-rendering:pixelated]" />
             <span className="pixel text-lg text-[#ffe9e4]">RedFlag</span>
           </div>
           {username !== undefined && (
