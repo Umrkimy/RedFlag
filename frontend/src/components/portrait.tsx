@@ -13,21 +13,21 @@ const tints: Record<string, string> = {
   mira: "#7b5d4a",
 };
 
-function Silhouette({ name }: { name: string }) {
+function Silhouette({ name, sprite }: { name: string; sprite?: boolean }) {
   const tint = tints[name.toLowerCase()] ?? "#59606b";
   const shade = useId();
   return (
     <svg viewBox="0 0 120 150" aria-hidden="true" className="size-full">
-      <rect width="120" height="150" fill={tint} />
-      <rect width="120" height="150" fill={`url(#${shade})`} />
+      {!sprite && <rect width="120" height="150" fill={tint} />}
+      {!sprite && <rect width="120" height="150" fill={`url(#${shade})`} />}
       <defs>
         <radialGradient id={shade} cx="50%" cy="30%" r="80%">
           <stop offset="0" stopColor="#fff" stopOpacity="0.18" />
           <stop offset="1" stopColor="#000" stopOpacity="0.35" />
         </radialGradient>
       </defs>
-      <circle cx="60" cy="58" r="25" fill="#1d1b19" opacity="0.82" />
-      <path d="M14 150c3-34 22-52 46-52s43 18 46 52z" fill="#1d1b19" opacity="0.82" />
+      <circle cx="60" cy="58" r="25" fill={sprite ? tint : "#1d1b19"} opacity={sprite ? 1 : 0.82} />
+      <path d="M14 150c3-34 22-52 46-52s43 18 46 52z" fill={sprite ? tint : "#1d1b19"} opacity={sprite ? 1 : 0.82} />
       <text x="60" y="66" textAnchor="middle" fontFamily="var(--font-serif)" fontSize="22" fill="#ece5d6">
         {name[0]}
       </text>
@@ -36,25 +36,27 @@ function Silhouette({ name }: { name: string }) {
 }
 
 export function Portrait({
-  name, mood = "calm", className,
+  name, mood = "calm", variant = "card", className,
 }: {
   name: string;
   mood?: Mood;
+  variant?: "card" | "sprite";
   className?: string;
 }) {
+  const sprite = variant === "sprite";
   const src = `/characters/${name.toLowerCase()}-${mood}.png`;
   const [failed, setFailed] = useState<string | null>(null);
 
   return (
-    <div className={cn("relative overflow-hidden bg-soft", className)}>
-      {failed === src ? <Silhouette name={name} /> : (
+    <div className={cn("relative overflow-hidden", !sprite && "bg-soft", className)}>
+      {failed === src ? <Silhouette name={name} sprite={sprite} /> : (
         <Image
           key={src}
           src={src}
           alt=""
           fill
-          sizes="(min-width: 1024px) 220px, 40vw"
-          className="object-cover object-top"
+          sizes={sprite ? "(min-width: 1024px) 40vw, 80vw" : "(min-width: 1024px) 220px, 40vw"}
+          className={sprite ? "object-contain object-bottom" : "object-cover object-top"}
           onError={() => setFailed(src)}
         />
       )}

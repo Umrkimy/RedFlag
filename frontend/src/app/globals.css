@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #14161a;
-  --color-paper: #1f232a;
-  --color-soft: #282d35;
-  --color-line: #3b414b;
+  --color-bg: #15110d;
+  --color-paper: #211b15;
+  --color-soft: #2d251d;
+  --color-line: #4a3e31;
   --color-ink: #ece5d6;
-  --color-muted: #aaa292;
+  --color-muted: #b3a690;
 
   --color-red: #c3302a;
   --color-red-soft: #f6d9d2;
@@ -44,7 +44,8 @@
 
 body {
   background:
-    radial-gradient(ellipse 70% 55% at 50% -8%, rgb(245 199 122 / 0.13), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 50% -6%, rgb(245 199 122 / 0.2), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 30%, transparent 55%, rgb(0 0 0 / 0.45)),
     var(--color-bg);
   background-attachment: fixed;
   color: var(--color-ink);

@@ -39,12 +39,13 @@ function Briefing({ username }: { username: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto grid min-h-[calc(100dvh-12rem)] max-w-4xl content-center">
+      <div>
       <div className="ml-6 inline-block rounded-t-md bg-manila px-5 pt-2 pb-1 font-mono text-sm text-[#4a3d1f]">
         Case 01 · Nexora Media
       </div>
       <div className="rounded-sm rounded-tl-none bg-manila p-3 shadow-lifted sm:p-4">
-        <article className="paper relative grid gap-6 bg-paper p-6 shadow-card sm:grid-cols-[minmax(0,1fr)_11rem] sm:p-8">
+        <article className="paper relative grid gap-6 bg-paper p-6 shadow-card sm:grid-cols-[minmax(0,1fr)_13rem] sm:p-10">
           <div>
             <h1 className="text-3xl tracking-tight sm:text-4xl">The Nexora job</h1>
             <div className="mt-5 max-w-[62ch] space-y-4 leading-relaxed">
@@ -73,11 +74,12 @@ function Briefing({ username }: { username: string }) {
               </div>
             </div>
           </div>
-          <figure className="order-first w-40 rotate-2 self-start bg-[#f1e9d6] p-2 pb-3 ring-1 ring-black/10 shadow-card sm:order-none sm:w-44">
+          <figure className="order-first w-44 rotate-2 self-start bg-[#f1e9d6] p-2 pb-3 ring-1 ring-black/10 shadow-card sm:order-none sm:w-52">
             <Portrait name="Aina" className="aspect-[4/5]" />
             <figcaption className="mt-2 text-center text-sm text-[#3b372f]">Aina</figcaption>
           </figure>
         </article>
+      </div>
       </div>
     </div>
   );

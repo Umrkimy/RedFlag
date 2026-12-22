@@ -69,9 +69,9 @@ export function EvidenceBoard({
         </p>
       </div>
       <ErrorText>{error}</ErrorText>
-      <div className="cork rounded-sm p-5 sm:p-8">
+      <div className="cork min-h-[calc(100dvh-16rem)] rounded-sm p-5 sm:p-8 2xl:p-12">
         {evidence.length === 0 && <p className="paper w-fit rounded-sm bg-paper px-4 py-3 shadow-card">Search a location to add evidence to the board.</p>}
-        <ul className="grid gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-x-8 gap-y-10 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {evidence.map((item, index) => {
             const tagged = board.tags.filter((tag) => tag.evidence_id === item.id);
             const available = board.flags.filter((flag) => !tagged.some((tag) => tag.flag_id === flag.id));
@@ -84,7 +84,7 @@ export function EvidenceBoard({
                 </svg>
                 <div className={cn("paper h-full space-y-3 bg-paper p-4 pt-5 shadow-lifted sm:p-5 sm:pt-6", ["md:-rotate-1", "md:rotate-[0.7deg]", "md:-rotate-[0.4deg]"][index % 3])}>
                   <h3 className="font-semibold">{item.title}</h3>
-                  <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm text-muted">{item.content}</p>
+                  <p className="line-clamp-4 whitespace-pre-wrap break-words text-sm text-muted">{item.content}</p>
                   {tagged.length > 0 && (
                     <ul className="flex flex-wrap gap-2">
                       {tagged.map(({ flag_id }, tagIndex) => {

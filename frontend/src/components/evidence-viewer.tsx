@@ -1,5 +1,6 @@
 import { Camera, FileText, LockKeyhole, ReceiptText, Smartphone } from "lucide-react";
 
+import { AppScreen, phoneSpots } from "@/components/desk/app-screens";
 import type { Schemas } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 
@@ -7,6 +8,13 @@ export type Evidence = Schemas["EvidenceOut"];
 
 export function EvidenceContent({ evidence }: { evidence: Evidence }) {
   const { title, kind, content } = evidence;
+  if (phoneSpots.has(evidence.spot)) {
+    return (
+      <div className="mx-auto max-w-sm overflow-hidden rounded-[1.75rem] shadow-lifted ring-[6px] ring-[#0d0e10]">
+        <AppScreen evidence={evidence} />
+      </div>
+    );
+  }
   switch (kind) {
     case "chat":
       return (

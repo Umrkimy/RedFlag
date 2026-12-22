@@ -1,12 +1,10 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { BookmarkPlus, Check, History, Send } from "lucide-react";
+import { BookmarkPlus, Check, DoorOpen, FileStack, History, MessageCircleQuestion, Paperclip, Send, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 
-import { Button } from "@/components/button";
-import { CaseSkeleton } from "@/components/case-skeleton";
 import { ErrorText } from "@/components/error-text";
 import type { Evidence } from "@/components/evidence-viewer";
 import { LoadFeedback } from "@/components/load-feedback";
@@ -25,84 +23,143 @@ export type Pin = { who: string; text: string };
 type Notify = (text: string, tone?: "find" | "break") => void;
 
 const moodText: Record<Mood, string> = { calm: "Calm", nervous: "Nervous", caught: "Caught out" };
+const ease = [0.16, 1, 0.3, 1] as const;
 
 function clean(text: string) {
   return text.replace(/^\[I show you the evidence: ([\s\S]+)\]$/, "[Presented: $1]");
 }
 
-function Typewriter({ text }: { text: string }) {
+function Typewriter({ text, instant }: { text: string; instant: boolean }) {
   const reduceMotion = useReducedMotion();
   const [shown, setShown] = useState(0);
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || instant) return;
     const timer = setInterval(() => setShown((count) => {
       if (count >= text.length) {
         clearInterval(timer);
         return count;
       }
       return count + 2;
-    }), 18);
+    }), 22);
     return () => clearInterval(timer);
-  }, [reduceMotion, text]);
+  }, [instant, reduceMotion, text]);
 
-  const done = reduceMotion || shown >= text.length;
+  const done = reduceMotion || instant || shown >= text.length;
   return (
     <>
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">
         {done ? text : text.slice(0, shown)}
-        {!done && <span className="ml-0.5 inline-block h-4 w-1.5 translate-y-0.5 bg-current motion-safe:animate-pulse" />}
+        {!done && <span className="ml-1 inline-block h-5 w-2 translate-y-0.5 bg-current motion-safe:animate-pulse" />}
       </span>
     </>
   );
 }
 
-export function InterviewRoom({
-  sessionId, evidence, pins, onPin, onNotice,
+function Room({ lightsOn }: { lightsOn: boolean }) {
+  const reduceMotion = useReducedMotion();
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,rgb(255_255_255/0.025)_0_1px,transparent_1px_12rem),linear-gradient(#2b2621,#1b1713_62%,#100d0b)]" />
+      <div className="absolute top-[14%] left-[6%] hidden h-[38%] w-[22%] rounded-sm border-[6px] border-[#2f2b27] bg-[linear-gradient(115deg,#0d1114_0%,#1a2228_38%,#0d1114_42%,#141a1e_70%,#0b0e10)] shadow-[inset_0_0_40px_rgb(0_0_0/0.8)] md:block" />
+      <div className="absolute top-0 left-1/2 h-[7%] w-px -translate-x-1/2 bg-[#5a4d40]" />
+      <div className="absolute top-[7%] left-1/2 h-8 w-28 -translate-x-1/2 rounded-t-[50%] bg-[linear-gradient(#3d352c,#1e1a16)]" />
+      <div className="absolute inset-0 bg-[url('/scenes/interrogation-room.png')] bg-cover bg-center" />
+      <motion.div
+        initial={reduceMotion ? false : { opacity: 0 }}
+        animate={{ opacity: lightsOn ? [0, 0.7, 0.15, 0.9, 0.5, 1] : 0 }}
+        transition={{ duration: 1.1, times: [0, 0.15, 0.3, 0.5, 0.65, 1] }}
+        className="absolute inset-0 bg-[radial-gradient(ellipse_34%_62%_at_50%_4%,rgb(255_214_150/0.34),transparent_72%)]"
+      />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_90%_80%_at_50%_45%,transparent_45%,rgb(0_0_0/0.7))]" />
+    </div>
+  );
+}
+
+export function InterviewScene({
+  open, onClose, sessionId, evidence, pins, onPin, onNotice,
 }: {
+  open: boolean;
+  onClose: () => void;
   sessionId: string;
   evidence: Evidence[];
   pins: Pin[];
   onPin: (pin: Pin) => void;
   onNotice: Notify;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const reduceMotion = useReducedMotion();
   const [character, setCharacter] = useState<Character>(characters[0]);
   const [sending, setSending] = useState(false);
   const [moods, setMoods] = useState<Record<string, Mood>>({});
   const setMood = useCallback((id: string, next: Mood) => setMoods((previous) => ({ ...previous, [id]: next })), []);
 
+  useEffect(() => {
+    const element = dialog.current;
+    if (open && element && !element.open) element.showModal();
+  }, [open]);
+
   return (
-    <div className="flex h-full flex-col">
-      <div role="group" aria-label="Who to interview" className="grid shrink-0 grid-cols-3 gap-2 p-3">
-        {characters.map((person) => (
-          <button
-            key={person.id}
-            type="button"
-            disabled={sending}
-            aria-pressed={character.id === person.id}
-            onClick={() => setCharacter(person)}
-            className="flex min-h-12 items-center gap-2 rounded-sm border border-line p-1.5 text-sm font-semibold transition-colors hover:bg-soft aria-pressed:border-red aria-pressed:bg-[#3a2422] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red disabled:cursor-not-allowed"
-          >
-            <Portrait name={person.name} mood={moods[person.id] ?? "calm"} className="aspect-square w-9 shrink-0 rounded-sm" />
-            <span className="truncate">{person.name}</span>
-          </button>
-        ))}
-      </div>
-      <Thread
-        key={character.id}
-        character={character}
-        sessionId={sessionId}
-        evidence={evidence}
-        sending={sending}
-        setSending={setSending}
-        mood={moods[character.id] ?? "calm"}
-        setMood={(next) => setMood(character.id, next)}
-        pins={pins}
-        onPin={onPin}
-        onNotice={onNotice}
-      />
-    </div>
+    <AnimatePresence onExitComplete={() => dialog.current?.close()}>
+      {open && (
+        <motion.dialog
+          ref={dialog}
+          aria-label="Interview room"
+          onCancel={(event) => { event.preventDefault(); onClose(); }}
+          initial={reduceMotion ? false : { opacity: 0, clipPath: "inset(48% 0 48% 0)" }}
+          animate={{ opacity: 1, clipPath: "inset(0% 0 0% 0)" }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, clipPath: "inset(48% 0 48% 0)" }}
+          transition={{ duration: 0.5, ease }}
+          className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-[#100d0b] p-0 text-[#f3ead8] backdrop:bg-black"
+        >
+          <Room lightsOn={open} />
+          <div className="relative grid h-full grid-rows-[auto_minmax(0,1fr)]">
+            <header className="flex flex-wrap items-center gap-3 px-4 pt-3 sm:px-6">
+              <p className="font-serif text-lg font-semibold">Interview room</p>
+              <div role="group" aria-label="Who to interview" className="mx-auto flex gap-2">
+                {characters.map((person) => (
+                  <button
+                    key={person.id}
+                    type="button"
+                    disabled={sending}
+                    aria-pressed={character.id === person.id}
+                    onClick={() => setCharacter(person)}
+                    className="group flex min-h-14 items-center gap-2.5 rounded-sm border border-white/10 bg-black/40 py-1.5 pr-4 pl-1.5 text-left transition-colors hover:bg-black/60 aria-pressed:border-lamp aria-pressed:bg-[#3a2c1a]/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lamp disabled:cursor-not-allowed"
+                  >
+                    <Portrait name={person.name} mood={moods[person.id] ?? "calm"} className="aspect-square w-11 shrink-0 rounded-sm" />
+                    <span>
+                      <span className="block font-semibold">{person.name}</span>
+                      <span className="block text-xs text-[#c9bca4] group-aria-pressed:text-lamp">{moodText[moods[person.id] ?? "calm"]}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex min-h-11 items-center gap-2 rounded-sm border border-white/15 bg-black/40 px-4 text-sm font-semibold hover:bg-black/60 focus-visible:outline-2 focus-visible:outline-lamp"
+              >
+                <DoorOpen aria-hidden="true" className="size-4" /> Back to the desk
+              </button>
+            </header>
+            <Thread
+              key={character.id}
+              character={character}
+              sessionId={sessionId}
+              evidence={evidence}
+              sending={sending}
+              setSending={setSending}
+              mood={moods[character.id] ?? "calm"}
+              setMood={(next) => setMood(character.id, next)}
+              pins={pins}
+              onPin={onPin}
+              onNotice={onNotice}
+            />
+          </div>
+        </motion.dialog>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -133,6 +190,8 @@ function Thread({
   const [choosing, setChoosing] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [dropping, setDropping] = useState(false);
+  const [skipped, setSkipped] = useState<string | null>(null);
+  const [slam, setSlam] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const log = useRef<HTMLDivElement>(null);
 
@@ -140,8 +199,8 @@ function Thread({
   const last = [...conversation].reverse().find(({ role }) => role === "assistant");
   const lastAsked = [...conversation].reverse().find(({ role }) => role === "user");
   const asked = new Set(conversation.filter(({ role }) => role === "user").map(({ content }) => content));
-  const have = new Set(evidence.map(({ id }) => id));
-  const chips = suggestions[character.id].filter((chip) => (!chip.needs || have.has(chip.needs)) && !asked.has(chip.text));
+  const byId = new Map(evidence.map((item) => [item.id, item]));
+  const chips = suggestions[character.id].filter((chip) => (!chip.needs || byId.has(chip.needs)) && !asked.has(chip.text));
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -172,6 +231,7 @@ function Thread({
         if (!item && !text) setDraft("");
         if (breakthrough) {
           setMood("caught");
+          setSlam((count) => count + 1);
           onNotice(character.name + " changed their story", "break");
         }
       } else if (!redirectFor(result.response, result.error)) {
@@ -188,14 +248,15 @@ function Thread({
   function onDrop(event: DragEvent) {
     event.preventDefault();
     setDropping(false);
-    const item = evidence.find(({ id }) => id === event.dataTransfer.getData(EVIDENCE_DRAG));
+    const item = byId.get(event.dataTransfer.getData(EVIDENCE_DRAG));
     if (item) void send(undefined, item);
   }
 
   const pinned = (text: string) => pins.some((pin) => pin.who === character.name && pin.text === text);
+  const ready = Boolean(history.data) && !sending;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="relative grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-3 px-4 pb-4 sm:px-6 sm:pb-6">
       <div
         onDragOver={(event) => {
           if (!event.dataTransfer.types.includes(EVIDENCE_DRAG) || sending) return;
@@ -204,133 +265,220 @@ function Thread({
         }}
         onDragLeave={() => setDropping(false)}
         onDrop={onDrop}
-        className={cn(
-          "relative mx-3 h-[22rem] shrink-0 overflow-hidden rounded-sm bg-[radial-gradient(ellipse_at_50%_25%,#3b3326,#16171b_70%)] ring-1 ring-line transition-shadow",
-          dropping && "ring-4 ring-red",
-        )}
+        className="relative min-h-0"
       >
-        <motion.div
-          key={mood}
-          initial={reduceMotion || mood !== "caught" ? false : { x: -8 }}
-          animate={{ x: 0 }}
-          transition={{ type: "spring", stiffness: 700, damping: 9 }}
-          className="absolute inset-x-0 top-3 mx-auto aspect-[4/5] h-[15rem]"
-        >
-          <Portrait name={character.name} mood={mood} className={cn("size-full shadow-lifted", mood === "caught" && "ring-2 ring-red")} />
-        </motion.div>
-        <span className={cn("absolute top-3 right-3 rounded-sm px-2 py-0.5 text-xs font-semibold", mood === "caught" ? "bg-red text-white" : "bg-black/50 text-[#ece5d6]")}>
-          {moodText[mood]}
-        </span>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={character.id}
+            initial={reduceMotion ? false : { opacity: 0, x: 60 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -60 }}
+            transition={{ duration: 0.35, ease }}
+            className="absolute inset-x-0 bottom-0 mx-auto h-[min(100%,46rem)] w-fit"
+          >
+            <motion.div
+              key={mood + slam}
+              animate={reduceMotion ? undefined : mood === "caught" ? { x: [0, -14, 12, -8, 5, 0] } : mood === "nervous" ? { rotate: [0, -0.6, 0.6, 0] } : { scaleY: [1, 1.008, 1] }}
+              transition={mood === "caught" ? { duration: 0.45 } : { duration: mood === "nervous" ? 2.2 : 4, repeat: Infinity, ease: "easeInOut" }}
+              className="h-full origin-bottom"
+            >
+              <Portrait name={character.name} mood={mood} variant="sprite" className={cn("h-full aspect-[4/5] drop-shadow-[0_20px_40px_rgb(0_0_0/0.6)]", dropping && "brightness-125")} />
+            </motion.div>
+          </motion.div>
+        </AnimatePresence>
+        <div aria-hidden="true" className="absolute inset-x-[8%] bottom-0 h-[16%] max-h-28 rounded-t-sm bg-[linear-gradient(#5a5d60,#2c2e30_18%,#1b1c1e)] shadow-[0_-2px_0_rgb(255_255_255/0.12)_inset,0_-20px_40px_rgb(0_0_0/0.4)]" />
         {dropping && (
-          <p className="absolute inset-x-0 top-1/3 text-center font-serif text-xl font-semibold text-white drop-shadow">Drop to show {character.name}</p>
+          <p className="absolute inset-x-0 top-1/3 text-center font-serif text-3xl font-semibold text-white drop-shadow-[0_2px_8px_rgb(0_0_0/0.8)]">Show {character.name} this</p>
         )}
-        <div className="paper absolute inset-x-2 bottom-2 min-h-24 rounded-sm bg-paper/95 p-3 pt-4 shadow-lifted">
-          <span className="absolute -top-3 left-3 rounded-sm bg-red px-2 py-0.5 font-serif text-sm font-semibold text-white">{character.name}</span>
-          {history.loading ? <p className="text-sm text-muted">…</p> : pending ? (
-            <p role="status" className="text-sm text-muted">{character.name} is thinking…</p>
-          ) : last ? (
-            <div className="flex items-start gap-2">
-              <p className={cn("max-h-28 flex-1 overflow-y-auto text-[0.95rem] leading-relaxed", last.breakthrough && "font-medium text-red-ink")}>
-                <Typewriter key={last.content} text={last.content} />
-              </p>
+        <AnimatePresence>
+          {slam > 0 && mood === "caught" && (
+            <motion.div key={slam} initial={{ opacity: 0.55 }} animate={{ opacity: 0 }} transition={{ duration: 0.9 }} className="pointer-events-none fixed inset-0 bg-red/40" />
+          )}
+        </AnimatePresence>
+        {slam > 0 && mood === "caught" && (
+          <motion.p
+            key={"stamp" + slam}
+            initial={reduceMotion ? false : { scale: 2.4, opacity: 0, rotate: -14 }}
+            animate={{ scale: 1, opacity: 1, rotate: -8 }}
+            transition={{ type: "spring", stiffness: 420, damping: 18 }}
+            className="absolute top-[12%] left-[12%] border-4 border-double border-red px-4 py-1 font-serif text-3xl font-bold text-red uppercase sm:text-4xl"
+          >
+            Story changed
+          </motion.p>
+        )}
+        <aside aria-label="Questions" className="absolute top-2 right-0 flex max-h-full w-[min(24rem,34vw)] flex-col gap-2 overflow-y-auto">
+          <h2 className="flex items-center gap-2 text-lg"><MessageCircleQuestion aria-hidden="true" className="size-5 text-lamp" /> Ask {character.name}</h2>
+          <ul className="space-y-2">
+            <AnimatePresence initial={false}>
+              {chips.map((chip, index) => {
+                const source = chip.needs ? byId.get(chip.needs) : undefined;
+                return (
+                  <motion.li key={chip.text} initial={reduceMotion ? false : { opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0, transition: { delay: index * 0.05 } }} exit={{ opacity: 0, x: 20 }}>
+                    <button
+                      type="button"
+                      disabled={!ready}
+                      onClick={() => void send(chip.text)}
+                      className={cn(
+                        "w-full rounded-sm border px-4 py-2.5 text-left text-base transition-colors focus-visible:outline-2 focus-visible:outline-lamp disabled:opacity-50",
+                        source ? "border-lamp/60 bg-[#2e2416]/90 hover:bg-[#3d2f1b]" : "border-white/15 bg-black/55 hover:bg-black/75",
+                      )}
+                    >
+                      {chip.text}
+                      {source && (
+                        <span className="mt-1 flex items-center gap-1.5 text-xs text-lamp">
+                          <Paperclip aria-hidden="true" className="size-3.5" /> Unlocked by your evidence: {source.title}
+                        </span>
+                      )}
+                    </button>
+                  </motion.li>
+                );
+              })}
+            </AnimatePresence>
+          </ul>
+          <form onSubmit={(event) => { event.preventDefault(); void send(); }} className="flex gap-2">
+            <label htmlFor="interview-message" className="sr-only">Ask {character.name} your own question</label>
+            <input
+              id="interview-message"
+              maxLength={500}
+              autoComplete="off"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              disabled={!ready}
+              placeholder="Your own question…"
+              className="min-h-11 min-w-0 flex-1 rounded-sm border border-white/15 bg-black/60 px-3 text-base text-[#f3ead8] placeholder:text-[#a99d88] focus-visible:outline-2 focus-visible:outline-lamp"
+            />
+            <button type="submit" aria-label="Ask" disabled={!draft.trim() || !ready} className="grid min-h-11 w-11 place-items-center rounded-sm bg-red text-white hover:bg-red/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-lamp">
+              <Send aria-hidden="true" className="size-4" />
+            </button>
+          </form>
+        </aside>
+        <AnimatePresence>
+          {showLog && (
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, x: -24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -24 }}
+              ref={log}
+              role="log"
+              aria-label={"Interview log with " + character.name}
+              tabIndex={0}
+              className="absolute top-2 bottom-2 left-0 w-[min(26rem,34vw)] space-y-2 overflow-y-auto rounded-sm border border-white/10 bg-black/80 p-3 focus-visible:outline-2 focus-visible:outline-lamp"
+            >
+              {conversation.length === 0 && <p className="text-sm text-[#c9bca4]">Nothing said yet.</p>}
+              {conversation.map((message, index) => (
+                <div key={index} className={cn("flex items-start gap-1", message.role === "user" && "justify-end")}>
+                  <p className={cn("w-fit max-w-[88%] whitespace-pre-wrap break-words rounded-sm px-3 py-2 text-sm", message.role === "user" ? "bg-[#2b3442] text-[#e3ecf8]" : "bg-[#2a221a]", message.breakthrough && "ring-2 ring-red")}>
+                    <span className="sr-only">{message.role === "user" ? "You: " : character.name + ": "}</span>
+                    {clean(message.content)}
+                  </p>
+                  {message.role === "assistant" && (
+                    <button
+                      type="button"
+                      aria-label={pinned(message.content) ? "Pinned" : "Pin to notebook"}
+                      disabled={pinned(message.content)}
+                      onClick={() => onPin({ who: character.name, text: message.content })}
+                      className="grid size-8 shrink-0 place-items-center rounded-sm text-[#c9bca4] hover:text-white disabled:text-[#7fbf95] focus-visible:outline-2 focus-visible:outline-lamp"
+                    >
+                      {pinned(message.content) ? <Check aria-hidden="true" className="size-4" /> : <BookmarkPlus aria-hidden="true" className="size-4" />}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      <div className="relative mx-auto w-full max-w-6xl">
+        <AnimatePresence>
+          {choosing && (
+            <motion.ul
+              aria-label="Evidence to show"
+              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 16 }}
+              transition={{ duration: 0.22, ease }}
+              className="absolute inset-x-0 bottom-full mb-3 flex gap-3 overflow-x-auto pb-1"
+            >
+              {evidence.map((item, index) => (
+                <li key={item.id} className="shrink-0">
+                  <button
+                    type="button"
+                    draggable
+                    onDragStart={(event) => { event.dataTransfer.setData(EVIDENCE_DRAG, item.id); event.dataTransfer.effectAllowed = "copy"; }}
+                    onClick={() => void send(undefined, item)}
+                    disabled={!ready}
+                    style={{ rotate: `${[-2, 1.5, -1, 2][index % 4]}deg` }}
+                    className="block w-44 cursor-grab rounded-sm bg-manila p-3 pt-4 text-left text-sm font-semibold text-[#3b2f17] shadow-lifted transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lamp disabled:opacity-60"
+                  >
+                    <Paperclip aria-hidden="true" className="mb-1 size-4 -rotate-12 text-[#7a6136]" />
+                    <span className="line-clamp-3">{item.title}</span>
+                  </button>
+                </li>
+              ))}
+            </motion.ul>
+          )}
+        </AnimatePresence>
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease, delay: 0.25 }}
+          onClick={() => last && setSkipped(last.content)}
+          className="relative rounded-sm border border-[#6b5639] bg-[#14100c]/92 px-6 pt-7 pb-4 shadow-[0_-10px_40px_rgb(0_0_0/0.5)] backdrop-blur-sm"
+        >
+          <span className="absolute -top-4 left-5 flex items-center gap-2">
+            <span className="rounded-sm bg-red px-3 py-1 font-serif text-lg font-semibold text-white shadow-card">{character.name}</span>
+            <span className={cn("rounded-sm px-2 py-0.5 text-xs font-semibold", mood === "caught" ? "bg-red/90 text-white" : "bg-black/70 text-[#e7dcc6]")}>{moodText[mood]}</span>
+          </span>
+          {lastAsked && !pending && <p className="mb-1 truncate text-sm text-[#a99d88]">You: {clean(lastAsked.content)}</p>}
+          <div className="flex min-h-24 items-start gap-3">
+            <div className="max-h-40 flex-1 overflow-y-auto text-xl leading-relaxed sm:text-2xl sm:leading-relaxed">
+              {history.loading ? <p className="text-[#a99d88]">…</p> : pending ? (
+                <p role="status" className="text-[#c9bca4] italic">{character.name} is thinking…</p>
+              ) : last ? (
+                <p className={cn(last.breakthrough && "text-[#ff9b8f]")}>
+                  <Typewriter key={last.content} text={last.content} instant={skipped === last.content} />
+                </p>
+              ) : (
+                <p className="text-[#c9bca4]">{character.role}. Ask a question, or show them something you found.</p>
+              )}
+            </div>
+            {last && !pending && (
               <button
                 type="button"
                 aria-label={pinned(last.content) ? "Pinned to notebook" : "Pin to notebook"}
                 title={pinned(last.content) ? "Pinned" : "Pin to notebook"}
                 disabled={pinned(last.content)}
-                onClick={() => onPin({ who: character.name, text: last.content })}
-                className="grid size-9 shrink-0 place-items-center rounded-sm text-muted hover:bg-soft hover:text-ink disabled:text-green focus-visible:outline-2 focus-visible:outline-red"
+                onClick={(event) => { event.stopPropagation(); onPin({ who: character.name, text: last.content }); }}
+                className="grid size-11 shrink-0 place-items-center rounded-sm text-[#c9bca4] hover:bg-white/10 hover:text-white disabled:text-[#7fbf95] focus-visible:outline-2 focus-visible:outline-lamp"
               >
-                {pinned(last.content) ? <Check aria-hidden="true" className="size-4" /> : <BookmarkPlus aria-hidden="true" className="size-4" />}
+                {pinned(last.content) ? <Check aria-hidden="true" className="size-5" /> : <BookmarkPlus aria-hidden="true" className="size-5" />}
               </button>
-            </div>
-          ) : (
-            <p className="text-sm text-muted">{character.role}. Ask a question, or drag evidence here.</p>
-          )}
-          {lastAsked && !pending && <p className="mt-1 truncate text-xs text-muted">You: {clean(lastAsked.content)}</p>}
-        </div>
-      </div>
-      {history.loading ? <div className="mx-3 mt-3"><CaseSkeleton message="Loading the interview…" /></div> : <div className="mx-3"><LoadFeedback {...history} message="Loading the interview…" /></div>}
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        {chips.length > 0 && (
-          <ul aria-label="Suggested questions" className="mb-3 flex flex-wrap gap-2">
-            <AnimatePresence initial={false}>
-              {chips.map((chip) => (
-                <motion.li key={chip.text} initial={reduceMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                  <button
-                    type="button"
-                    disabled={sending || !history.data}
-                    onClick={() => void send(chip.text)}
-                    className={cn(
-                      "min-h-9 rounded-full border px-3 text-sm transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-red disabled:opacity-50",
-                      chip.needs ? "border-lamp/70 text-lamp" : "border-line",
-                    )}
-                  >
-                    {chip.text}
-                  </button>
-                </motion.li>
-              ))}
-            </AnimatePresence>
-          </ul>
-        )}
-        <form onSubmit={(event) => { event.preventDefault(); void send(); }} className="flex gap-2">
-          <label htmlFor="interview-message" className="sr-only">Ask {character.name}</label>
-          <input
-            id="interview-message"
-            maxLength={500}
-            autoComplete="off"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            disabled={sending || !history.data}
-            placeholder={"Ask " + character.name + "…"}
-            className="min-h-11 min-w-0 flex-1 rounded-sm border border-line bg-paper px-3 text-sm placeholder:text-muted focus-visible:outline-2 focus-visible:outline-red"
-          />
-          <Button type="submit" aria-label="Send" disabled={!draft.trim() || !history.data} loading={sending} className="px-3">
-            {!sending && <Send aria-hidden="true" className="size-4" />}
-          </Button>
-        </form>
-        <ErrorText>{error}</ErrorText>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Button variant="secondary" disabled={sending || evidence.length === 0 || !history.data} aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
-            Present evidence
-          </Button>
-          <Button variant="ghost" aria-expanded={showLog} onClick={() => setShowLog(!showLog)}>
-            <History aria-hidden="true" className="size-4" /> {showLog ? "Hide log" : "Full log"}
-          </Button>
-        </div>
-        {choosing && (
-          <ul aria-label="Evidence to present" className="mt-2 max-h-48 space-y-1 overflow-y-auto rounded-sm border border-line p-1.5">
-            {evidence.map((item) => (
-              <li key={item.id}>
-                <Button variant="ghost" className="w-full justify-start text-left" onClick={() => void send(undefined, item)}>{item.title}</Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {showLog && (
-          <div ref={log} role="log" aria-label={"Interview log with " + character.name} tabIndex={0} className="mt-3 max-h-72 space-y-2 overflow-y-auto rounded-sm border border-line p-2 focus-visible:outline-2 focus-visible:outline-red">
-            {conversation.length === 0 && <p className="text-sm text-muted">Nothing said yet.</p>}
-            {conversation.map((message, index) => (
-              <div key={index} className={cn("group flex items-start gap-1", message.role === "user" && "justify-end")}>
-                <p className={cn("w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm", message.role === "user" ? "bg-chat-me text-[#14202c]" : "paper bg-paper", message.breakthrough && "ring-2 ring-red")}>
-                  <span className="sr-only">{message.role === "user" ? "You: " : character.name + ": "}</span>
-                  {clean(message.content)}
-                </p>
-                {message.role === "assistant" && (
-                  <button
-                    type="button"
-                    aria-label={pinned(message.content) ? "Pinned" : "Pin to notebook"}
-                    disabled={pinned(message.content)}
-                    onClick={() => onPin({ who: character.name, text: message.content })}
-                    className="grid size-8 shrink-0 place-items-center rounded-sm text-muted hover:text-ink disabled:text-[#7fbf95] focus-visible:outline-2 focus-visible:outline-red"
-                  >
-                    {pinned(message.content) ? <Check aria-hidden="true" className="size-4" /> : <BookmarkPlus aria-hidden="true" className="size-4" />}
-                  </button>
-                )}
-              </div>
-            ))}
+            )}
           </div>
-        )}
+          <LoadFeedback {...history} loading={false} message="" />
+          <ErrorText>{error}</ErrorText>
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-white/10 pt-3" onClick={(event) => event.stopPropagation()}>
+            <button
+              type="button"
+              disabled={evidence.length === 0 || !ready}
+              aria-expanded={choosing}
+              onClick={() => setChoosing(!choosing)}
+              className="flex min-h-11 items-center gap-2 rounded-sm bg-manila px-4 text-sm font-semibold text-[#3b2f17] hover:bg-[#ecdcb4] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lamp"
+            >
+              {choosing ? <X aria-hidden="true" className="size-4" /> : <FileStack aria-hidden="true" className="size-4" />}
+              {choosing ? "Put evidence away" : `Show evidence (${evidence.length})`}
+            </button>
+            <button
+              type="button"
+              aria-expanded={showLog}
+              onClick={() => setShowLog(!showLog)}
+              className="flex min-h-11 items-center gap-2 rounded-sm border border-white/15 px-4 text-sm font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-lamp"
+            >
+              <History aria-hidden="true" className="size-4" /> {showLog ? "Hide log" : "Full log"}
+            </button>
+            {choosing && <p className="self-center text-sm text-[#c9bca4]">Click a card, or drag it onto {character.name}.</p>}
+          </div>
+        </motion.div>
       </div>
     </div>
   );

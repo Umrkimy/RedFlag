@@ -2,7 +2,7 @@
 
 import { Maximize2, Minimize2, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { Rnd } from "react-rnd";
 
 import { cn } from "@/lib/cn";
@@ -46,6 +46,23 @@ export function DeskWindow({
   const [current, setCurrent] = useState(() => fit(box, desk.current, minHeight, keepRatio));
   const [restore, setRestore] = useState<Box | null>(null);
 
+  useEffect(() => {
+    const area = desk.current;
+    if (!free || !area) return;
+    const observer = new ResizeObserver(() => {
+      setCurrent((previous) => {
+        const width = Math.min(previous.width, area.clientWidth);
+        const height = keepRatio ? Math.round((previous.height * width) / previous.width) : Math.min(previous.height, area.clientHeight);
+        const x = Math.max(0, Math.min(previous.x, area.clientWidth - width));
+        const y = Math.max(0, Math.min(previous.y, area.clientHeight - height));
+        if (x === previous.x && y === previous.y && width === previous.width && height === previous.height) return previous;
+        return { x, y, width, height };
+      });
+    });
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [desk, free, keepRatio]);
+
   function toggleMax() {
     if (restore) {
       setCurrent(restore);
@@ -72,7 +89,7 @@ export function DeskWindow({
       <header
         onDoubleClick={free ? toggleMax : undefined}
         className={cn(
-          "window-handle flex min-h-10 shrink-0 items-center justify-between gap-2 bg-[#2a2e36] pl-3 text-sm font-semibold text-[#ece5d6] select-none",
+          "window-handle flex min-h-10 shrink-0 items-center justify-between gap-2 bg-[#2e261e] pl-3 text-sm font-semibold text-[#ece5d6] select-none",
           free && "cursor-grab active:cursor-grabbing",
         )}
       >
