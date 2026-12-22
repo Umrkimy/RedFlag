@@ -1,16 +1,19 @@
 import hmac
 import re
 import uuid
+from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models import (
     CollectedEvidence,
     GameSession,
     Message,
     PresentedEvidence,
     Unlock,
+    User,
 )
 from app.schemas.chat import ChatMessage
 from app.schemas.evidence import SPOTS, Evidence
@@ -19,8 +22,6 @@ from app.services.evidence import load_evidence
 from app.services.llm import generate_reply
 from app.services.prompt import build_system_prompt
 from app.services.truth_sheet import load_truth_sheet
-
-HISTORY_LIMIT = 20
 
 
 class EvidenceNotCollectedError(Exception):
@@ -36,6 +37,10 @@ class UnknownEvidenceError(Exception):
 
 
 class NotFoundYetError(Exception):
+    pass
+
+
+class ChatLimitError(Exception):
     pass
 
 
@@ -177,10 +182,35 @@ def history(
     return [ChatMessage.model_validate(row) for row in rows]
 
 
+def _questions_asked(db: Session, *where) -> int:
+    query = select(func.count()).select_from(Message).where(Message.role == "user")
+    return db.scalar(query.where(*where)) or 0
+
+
+def messages_left(db: Session, game: GameSession) -> int:
+    in_session = _questions_asked(db, Message.session_id == game.id)
+    today = _questions_asked(
+        db,
+        Message.session_id.in_(
+            select(GameSession.id).where(GameSession.player_id == game.player_id)
+        ),
+        Message.created_at > func.now() - timedelta(days=1),
+    )
+    public = db.scalar(select(User.self_registered).where(User.id == game.player_id))
+    daily = settings.public_daily_messages if public else settings.daily_messages
+    return max(0, min(settings.session_messages - in_session, daily - today))
+
+
+def check_chat_limit(db: Session, game: GameSession) -> None:
+    if messages_left(db, game) <= 0:
+        raise ChatLimitError
+
+
 def talk(db: Session, game: GameSession, character_id: str, message: str) -> str:
     sheet = load_truth_sheet(game.case_id, character_id)
+    check_chat_limit(db, game)
     prompt = build_system_prompt(sheet, shown_ids(db, game.id, character_id))
-    past = history(db, game.id, character_id, HISTORY_LIMIT)
+    past = history(db, game.id, character_id, settings.chat_history)
 
     reply = generate_reply(prompt, past, message)
 
@@ -207,6 +237,7 @@ def present(
     sheet = load_truth_sheet(game.case_id, character_id)
     if evidence_id not in collected_ids(db, game.id):
         raise EvidenceNotCollectedError(evidence_id)
+    check_chat_limit(db, game)
 
     breakthrough = False
     if evidence_id not in shown_ids(db, game.id, character_id):

@@ -157,6 +157,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sessions/{session_id}/messages-left": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Messages Left */
+        get: operations["messages_left_sessions__session_id__messages_left_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sessions/{session_id}/board": {
         parameters: {
             query?: never;
@@ -496,6 +513,8 @@ export interface components {
              * @default false
              */
             breakthrough: boolean;
+            /** Messages Left */
+            messages_left: number;
         };
         /** Citation */
         Citation: {
@@ -630,6 +649,11 @@ export interface components {
             username: string;
             /** Password */
             password: string;
+        };
+        /** MessagesLeftOut */
+        MessagesLeftOut: {
+            /** Messages Left */
+            messages_left: number;
         };
         /** OptionOut */
         OptionOut: {
@@ -1105,6 +1129,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatMessage"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    messages_left_sessions__session_id__messages_left_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: {
+                redflag_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagesLeftOut"];
                 };
             };
             /** @description Validation Error */

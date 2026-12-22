@@ -9,7 +9,7 @@ class FakeCompletions:
         self.content = content
         self.sent = None
 
-    def create(self, model, messages):
+    def create(self, model, messages, **kwargs):
         self.sent = messages
         message = SimpleNamespace(content=self.content)
         return SimpleNamespace(choices=[SimpleNamespace(message=message)])
