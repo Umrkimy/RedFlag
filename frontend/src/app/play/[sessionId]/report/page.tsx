@@ -21,7 +21,7 @@ function Report({ sessionId }: { sessionId: string }) {
     params: { path: { session_id: sessionId } },
     signal,
   }), [sessionId]);
-  const board = useApiData(loadBoard, "Couldn’t load the report. Try again.");
+  const board = useApiData(["board", sessionId], loadBoard, "Couldn’t load the report. Try again.");
   const dialog = useRef<HTMLDialogElement>(null);
   const [answers, setAnswers] = useState<QuizAnswers | null>(null);
   const [submitting, setSubmitting] = useState(false);

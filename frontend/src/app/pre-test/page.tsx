@@ -26,7 +26,7 @@ function PreTest({ complete }: { complete: boolean }) {
 
 function PreTestQuiz() {
   const router = useRouter();
-  const questions = useApiData(loadQuestions, "Couldn’t load the pre-test. Try again.");
+  const questions = useApiData(["pre-test"], loadQuestions, "Couldn’t load the pre-test. Try again.");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

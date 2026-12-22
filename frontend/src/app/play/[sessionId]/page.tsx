@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen, FileStack, Users, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useParams, useRouter } from "next/navigation";
@@ -71,13 +72,13 @@ function Investigation({ sessionId }: { sessionId: string }) {
   const loadEvidence = useCallback((signal: AbortSignal) => api.GET("/sessions/{session_id}/evidence", {
     params: { path: { session_id: sessionId } }, signal,
   }), [sessionId]);
-  const collected = useApiData(loadEvidence, "Couldn’t load the evidence. Try again.");
+  const collected = useApiData(["evidence", sessionId], loadEvidence, "Couldn’t load the evidence. Try again.");
   const loadBoard = useCallback((signal: AbortSignal) => api.GET("/sessions/{session_id}/board", {
     params: { path: { session_id: sessionId } }, signal,
   }), [sessionId]);
-  const board = useApiData(loadBoard, "Couldn’t load the evidence board. Try again.");
-  const [updatedBoard, setUpdatedBoard] = useState<Schemas["BoardOut"] | null>(null);
-  const boardState = updatedBoard ?? board.data;
+  const board = useApiData(["board", sessionId], loadBoard, "Couldn’t load the evidence board. Try again.");
+  const queryClient = useQueryClient();
+  const boardState = board.data;
 
   const [discoveries, setDiscoveries] = useState<Evidence[]>([]);
   const [openedApps, setOpenedApps] = useStored<Spot[]>(key("apps"), []);
@@ -270,7 +271,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
       {collected.data && showBoard && (
         <>
           {board.loading ? <CaseSkeleton message="Loading the evidence board…" /> : <LoadFeedback {...board} message="Loading the evidence board…" />}
-          {boardState && <EvidenceBoard sessionId={sessionId} board={boardState} evidence={evidence} onChange={setUpdatedBoard} />}
+          {boardState && <EvidenceBoard sessionId={sessionId} board={boardState} evidence={evidence} onChange={(next) => queryClient.setQueryData(["board", sessionId], next)} />}
         </>
       )}
       {collected.data && (

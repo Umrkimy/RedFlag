@@ -28,7 +28,7 @@ function loadSurvey(signal: AbortSignal) {
 function Survey() {
   const router = useRouter();
   const formId = useId();
-  const survey = useApiData(loadSurvey, "Couldn’t load the survey. Try again.");
+  const survey = useApiData(["sus"], loadSurvey, "Couldn’t load the survey. Try again.");
   const [answers, setAnswers] = useState<Schemas["SusAnswers"]["answers"]>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);

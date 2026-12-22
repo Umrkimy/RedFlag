@@ -88,8 +88,8 @@ function CaseDebrief({ sessionId, result }: { sessionId: string; result: Schemas
   const loadBoard = useCallback((signal: AbortSignal) => api.GET("/sessions/{session_id}/board", {
     params: { path: { session_id: sessionId } }, signal,
   }), [sessionId]);
-  const debrief = useApiData(loadDebrief, "The sourced debrief couldn’t be prepared. You can retry or continue to the post-test.");
-  const board = useApiData(loadBoard, "Couldn’t load the report answers.");
+  const debrief = useApiData(["debrief", sessionId], loadDebrief, "The sourced debrief couldn’t be prepared. You can retry or continue to the post-test.");
+  const board = useApiData(["board", sessionId], loadBoard, "Couldn’t load the report answers.");
   const flags = debrief.data?.flags ?? result.flags;
   const questions = debrief.data?.questions ?? result.questions;
 
@@ -152,7 +152,7 @@ function CaseResult({ sessionId }: { sessionId: string }) {
   const loadResult = useCallback((signal: AbortSignal) => api.GET("/sessions/{session_id}/result", {
     params: { path: { session_id: sessionId } }, signal,
   }), [sessionId]);
-  const result = useApiData(loadResult, "Couldn’t load the score. Try again.");
+  const result = useApiData(["result", sessionId], loadResult, "Couldn’t load the score. Try again.");
   const hasResult = Boolean(result.data);
   useEffect(() => {
     if (hasResult) clearCase(sessionId);
