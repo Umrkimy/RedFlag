@@ -4,7 +4,7 @@ import { Camera, ChevronLeft, Image as ImageIcon, Landmark, MessageCircle, Messa
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 
-import { AppScreen, PhotoThumb } from "@/components/desk/app-screens";
+import { AppScreen, cameraRoll, PhotoThumb } from "@/components/desk/app-screens";
 import type { Evidence } from "@/components/evidence-viewer";
 import { bankHistory, phoneApps, type Spot } from "@/lib/desk-data";
 import { cn } from "@/lib/cn";
@@ -19,7 +19,7 @@ const icons: Partial<Record<Spot, typeof Camera>> = {
 };
 
 function preview(item: Evidence) {
-  const line = item.content.split("\n").map((part) => part.trim()).find(Boolean) ?? "";
+  const line = item.content.replace(/^\[[^\]]+\]\s*/, "").split("\n").map((part) => part.trim()).find((part) => part && !part.endsWith(":")) ?? "";
   return line.length > 60 ? line.slice(0, 58) + "…" : line;
 }
 
@@ -125,7 +125,8 @@ export function Phone({
                     {loadingSpot !== current.spot && items.length === 0 && (
                       <p className="p-4 text-center text-sm text-[#666]">Nothing about the job here.</p>
                     )}
-                    <ul className={cn(current.spot === "gallery" ? "grid grid-cols-2 gap-2" : "divide-y divide-black/10 overflow-hidden rounded-xl bg-white")}>
+                    <ul className={cn(current.spot === "gallery" ? "-m-3 grid grid-cols-3 gap-0.5 bg-white" : "divide-y divide-black/10 overflow-hidden rounded-xl bg-white")}>
+                      {current.spot === "gallery" && cameraRoll.map((look, index) => <li key={index} aria-hidden="true" className={cn("aspect-square", look)} />)}
                       {items.map((entry) => (
                         <li key={entry.id}>
                           <button
@@ -134,7 +135,7 @@ export function Phone({
                             className={cn(
                               "flex w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red",
                               current.spot === "gallery"
-                                ? "relative aspect-square flex-col justify-end overflow-hidden rounded-lg bg-[#1c1c1e] p-2 text-xs font-medium text-white"
+                                ? "relative aspect-square flex-col justify-end overflow-hidden bg-[#1c1c1e] p-1 text-xs font-medium text-white"
                                 : "min-h-14 items-center gap-3 px-3 py-2.5 hover:bg-black/[0.03]",
                             )}
                           >
@@ -144,9 +145,9 @@ export function Phone({
                                 {entry.title[0]}
                               </span>
                             )}
-                            <span className={cn("min-w-0 flex-1", current.spot === "gallery" && "relative flex-none rounded bg-black/60 px-1.5 py-1")}>
+                            <span className={cn("min-w-0 flex-1", current.spot === "gallery" && "relative flex-none self-end")}>
                               <span className={cn("flex items-center gap-1.5 font-semibold", current.spot === "gallery" ? "text-xs" : "text-sm")}>
-                                <span className="truncate">{entry.title}</span>
+                                <span className={cn("truncate", current.spot === "gallery" && "sr-only")}>{entry.title}</span>
                                 {!read.includes(entry.id) && <span className="size-2 shrink-0 rounded-full" style={{ background: current.color }}><span className="sr-only">Unread</span></span>}
                               </span>
                               {current.spot !== "gallery" && <span className="block truncate text-xs text-[#666]">{preview(entry)}</span>}

@@ -50,15 +50,15 @@ export const deskPapers = [
 ];
 
 export const laptopMail = [
-  { from: "UniKL Student Affairs", subject: "Reminder: semester fee due 31 March", body: "Please settle your semester fee through the official student portal only." },
-  { from: "MyJobPortal", subject: "10 new part-time jobs for you", body: "Log in to see jobs that match your profile. Real employers will never ask you to pay a fee to apply." },
-  { from: "Lecturer, Software Testing", subject: "Assignment 2 brief", body: "Submit your test plan through the learning portal by week 12." },
+  { from: "UniKL Student Affairs", time: "9:02 AM", subject: "Reminder: semester fee due 31 March", body: "Please settle your semester fee through the official student portal only." },
+  { from: "MyJobPortal", time: "Yesterday", subject: "10 new part-time jobs for you", body: "Log in to see jobs that match your profile. Real employers will never ask you to pay a fee to apply." },
+  { from: "Lecturer, Software Testing", time: "Monday", subject: "Assignment 2 brief", body: "Submit your test plan through the learning portal by week 12." },
 ];
 
 export const laptopFiles = [
-  { name: "Assignment2_TestPlan.docx", size: "84 KB" },
-  { name: "resume_aina_2026.pdf", size: "132 KB" },
-  { name: "budget_march.xlsx", size: "12 KB" },
+  { name: "Assignment2_TestPlan.docx", size: "84 KB", preview: "Software Testing, Assignment 2\nTest plan draft\n1. Scope\n2. Test items\n3. Approach (to do)" },
+  { name: "resume_aina_2026.pdf", size: "132 KB", preview: "AINA BINTI ROSLAN\nBachelor of Software Engineering student\nSkills: Java, HTML, Canva\nLooking for: part-time work" },
+  { name: "budget_march.xlsx", size: "12 KB", preview: "March budget\nPTPTN in: RM1,500\nFood: RM400\nTransport: RM120\nLeft: RM980" },
 ];
 
 export const browserHistory = [

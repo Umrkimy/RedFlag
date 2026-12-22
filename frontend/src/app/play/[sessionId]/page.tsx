@@ -195,13 +195,13 @@ function Investigation({ sessionId }: { sessionId: string }) {
       </div>
     ),
     laptop: () => (
-      <div className="h-full bg-[#17120e] p-4">
+      <div className="h-full bg-[radial-gradient(ellipse_at_50%_0%,#3a3b40,#1c1d20_70%)] p-4">
         <Laptop unlocked={Boolean(laptopCode)} evidence={evidence} read={read} onUnlock={unlock} onRead={markRead} />
       </div>
     ),
     papers: () => <Papers evidence={evidence} read={read} onRead={markRead} />,
     evidence: () => (
-      <div className="paper bg-paper p-4">
+      <div className="paper min-h-full bg-paper p-4">
         {selected ? (
           <>
             <h3 className="mb-3 font-serif text-lg font-semibold">{selected.title}</h3>
