@@ -3,14 +3,18 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 from pwdlib import PasswordHash
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app.models import AuthToken, User
+from app.core.config import settings
+from app.models import AuthToken, PasswordReset, User
+from app.services import mailer
 
 MAX_ATTEMPTS = 5
 LOCK_TIME = timedelta(minutes=5)
 TOKEN_LIFETIME = timedelta(hours=12)
+RESET_LIFETIME = timedelta(minutes=30)
+RESET_COOLDOWN = timedelta(minutes=1)
 
 password_hash = PasswordHash.recommended()
 DUMMY_HASH = password_hash.hash("not-a-real-password")
@@ -21,6 +25,14 @@ class InvalidLoginError(Exception):
 
 
 class UsernameTakenError(Exception):
+    pass
+
+
+class EmailTakenError(Exception):
+    pass
+
+
+class InvalidResetError(Exception):
     pass
 
 
@@ -42,9 +54,11 @@ def create_user(
     password: str,
     role: str = "player",
     self_registered: bool = False,
+    email: str | None = None,
 ) -> User:
     user = User(
         username=username,
+        email=email,
         password_hash=password_hash.hash(password),
         role=role,
         self_registered=self_registered,
@@ -54,11 +68,57 @@ def create_user(
     return user
 
 
-def register(db: Session, username: str, password: str) -> User:
+def register(db: Session, username: str, email: str, password: str) -> User:
+    email = email.strip().lower()
     taken = db.scalar(select(User).where(func.lower(User.username) == username.lower()))
     if taken:
         raise UsernameTakenError
-    return create_user(db, username, password, self_registered=True)
+    if db.scalar(select(User).where(User.email == email)):
+        raise EmailTakenError
+    return create_user(db, username, password, self_registered=True, email=email)
+
+
+def request_reset(db: Session, email: str) -> None:
+    user = db.scalar(select(User).where(User.email == email.strip().lower()))
+    if user is None:
+        return
+    recent = db.scalar(
+        select(PasswordReset).where(
+            PasswordReset.user_id == user.id,
+            PasswordReset.created_at > now() - RESET_COOLDOWN,
+        )
+    )
+    if recent:
+        return
+    token = secrets.token_urlsafe(32)
+    db.add(
+        PasswordReset(
+            token_hash=hash_token(token),
+            user_id=user.id,
+            expires_at=now() + RESET_LIFETIME,
+        )
+    )
+    db.commit()
+    link = f"{settings.app_url}/reset?token={token}"
+    mailer.send(
+        user.email,
+        "Reset your RedFlag password",
+        f"Hi {user.username},\n\nUse this link to set a new password. It works for 30 minutes:\n{link}\n\n"
+        "If you didn't ask for this, you can ignore this email.",
+    )
+
+
+def reset_password(db: Session, token: str, new_password: str) -> None:
+    reset = db.get(PasswordReset, hash_token(token))
+    if reset is None or reset.used_at is not None or reset.expires_at <= now():
+        raise InvalidResetError
+    user = db.get(User, reset.user_id)
+    user.password_hash = password_hash.hash(new_password)
+    user.failed_attempts = 0
+    user.locked_until = None
+    reset.used_at = now()
+    db.execute(delete(AuthToken).where(AuthToken.user_id == user.id))
+    db.commit()
 
 
 def authenticate(db: Session, username: str, password: str) -> User:

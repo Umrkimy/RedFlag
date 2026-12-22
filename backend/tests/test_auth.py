@@ -9,8 +9,8 @@ from app.api.deps import COOKIE_NAME
 from app.api.routes import auth as auth_routes
 from app.core.db import SessionLocal
 from app.main import app
-from app.models import AuthToken, User
-from app.services import auth
+from app.models import AuthToken, PasswordReset, User
+from app.services import auth, mailer
 
 PASSWORD = "correct-horse"
 
@@ -135,53 +135,134 @@ def new_name() -> str:
     return f"r_{uuid.uuid4().hex[:8]}"
 
 
+def sign_up(client, name=None, email=None, password=PASSWORD):
+    name = name or new_name()
+    email = email or f"{name}@example.com"
+    return client.post(
+        "/auth/register", json={"username": name, "email": email, "password": password}
+    )
+
+
 def test_register_logs_in(client):
     name = new_name()
 
-    response = client.post(
-        "/auth/register", json={"username": name, "password": PASSWORD}
-    )
+    response = sign_up(client, name, f"{name.upper()}@Example.com")
     me = client.get("/auth/me")
 
     assert response.status_code == 201
     assert response.json() == {"username": name, "role": "player", "consented": False}
     assert me.json()["username"] == name
     with SessionLocal() as db:
-        assert db.scalar(select(User).where(User.username == name)).self_registered
+        user = db.scalar(select(User).where(User.username == name))
+        assert user.self_registered
+        assert user.email == f"{name}@example.com"
 
 
 def test_register_taken_username_ignores_case(client, username):
-    response = client.post(
-        "/auth/register", json={"username": username.upper(), "password": PASSWORD}
-    )
+    assert sign_up(client, username.upper()).status_code == 409
 
-    assert response.status_code == 409
+
+def test_register_one_account_per_email(client):
+    email = f"{new_name()}@example.com"
+    first = sign_up(client, email=email)
+
+    second = sign_up(client, email=email.upper())
+
+    assert first.status_code == 201
+    assert second.status_code == 409
+    assert "email" in second.json()["detail"]
 
 
 @pytest.mark.parametrize(
-    ("name", "password"),
-    [("ab", PASSWORD), ("bad name!", PASSWORD), ("good_name", "short")],
+    ("name", "email", "password"),
+    [
+        ("ab", "a@example.com", PASSWORD),
+        ("bad name!", "a@example.com", PASSWORD),
+        ("good_name", "a@example.com", "short"),
+        ("good_name", "not-an-email", PASSWORD),
+    ],
 )
-def test_register_validation(client, name, password):
-    response = client.post(
-        "/auth/register", json={"username": name, "password": password}
-    )
-
-    assert response.status_code == 422
+def test_register_validation(client, name, email, password):
+    assert sign_up(client, name, email, password).status_code == 422
 
 
 def test_register_can_be_closed(client, monkeypatch):
     monkeypatch.setattr(auth_routes.settings, "allow_registration", False)
 
-    response = client.post(
-        "/auth/register", json={"username": new_name(), "password": PASSWORD}
-    )
-
-    assert response.status_code == 403
+    assert sign_up(client).status_code == 403
 
 
 def test_admin_created_users_are_not_self_registered(username):
     with SessionLocal() as db:
-        assert not db.scalar(
-            select(User).where(User.username == username)
-        ).self_registered
+        user = db.scalar(select(User).where(User.username == username))
+        assert not user.self_registered
+        assert user.email is None
+
+
+@pytest.fixture
+def outbox(monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        mailer, "send", lambda to, subject, body: sent.append((to, body))
+    )
+    return sent
+
+
+def reset_token(body: str) -> str:
+    return body.split("token=")[1].split()[0]
+
+
+def test_forgot_unknown_email_looks_the_same(client, outbox):
+    response = client.post("/auth/forgot", json={"email": "nobody@example.com"})
+
+    assert response.status_code == 202
+    assert outbox == []
+
+
+def test_reset_password_flow(client, outbox):
+    name = new_name()
+    sign_up(client, name)
+    client.post("/auth/forgot", json={"email": f"{name}@example.com"})
+    token = reset_token(outbox[0][1])
+
+    reset = client.post(
+        "/auth/reset", json={"token": token, "password": "new-password-1"}
+    )
+    old_session = client.get("/auth/me")
+    again = client.post(
+        "/auth/reset", json={"token": token, "password": "new-password-2"}
+    )
+
+    assert outbox[0][0] == f"{name}@example.com"
+    assert reset.status_code == 204
+    assert old_session.status_code == 401
+    assert again.status_code == 400
+    assert login(client, name, "new-password-1").status_code == 200
+    assert login(client, name, PASSWORD).status_code == 401
+
+
+def test_forgot_has_a_cooldown(client, outbox):
+    name = new_name()
+    sign_up(client, name)
+
+    client.post("/auth/forgot", json={"email": f"{name}@example.com"})
+    client.post("/auth/forgot", json={"email": f"{name}@example.com"})
+
+    assert len(outbox) == 1
+
+
+def test_expired_reset_link(client, outbox):
+    name = new_name()
+    sign_up(client, name)
+    client.post("/auth/forgot", json={"email": f"{name}@example.com"})
+    token = reset_token(outbox[0][1])
+    with SessionLocal() as db:
+        reset = db.get(PasswordReset, auth.hash_token(token))
+        reset.expires_at = auth.now() - timedelta(minutes=1)
+        db.commit()
+
+    response = client.post(
+        "/auth/reset", json={"token": token, "password": "new-password-1"}
+    )
+
+    assert response.status_code == 400

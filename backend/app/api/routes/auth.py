@@ -2,7 +2,13 @@ from fastapi import APIRouter, HTTPException, Response
 
 from app.api.deps import COOKIE_NAME, CurrentUser, DbSession, SessionCookie
 from app.core.config import settings
-from app.schemas.auth import LoginRequest, RegisterRequest, UserOut
+from app.schemas.auth import (
+    ForgotRequest,
+    LoginRequest,
+    RegisterRequest,
+    ResetRequest,
+    UserOut,
+)
 from app.services import auth
 
 router = APIRouter(prefix="/auth")
@@ -31,9 +37,13 @@ def register(req: RegisterRequest, response: Response, db: DbSession):
     if not settings.allow_registration:
         raise HTTPException(status_code=403, detail="Sign-up is closed")
     try:
-        user = auth.register(db, req.username, req.password)
+        user = auth.register(db, req.username, req.email, req.password)
     except auth.UsernameTakenError:
         raise HTTPException(status_code=409, detail="That username is taken") from None
+    except auth.EmailTakenError:
+        raise HTTPException(
+            status_code=409, detail="That email already has an account"
+        ) from None
     start_session(response, db, user)
     return user
 
@@ -47,6 +57,21 @@ def start_session(response: Response, db, user) -> None:
         samesite="lax",
         secure=settings.cookie_secure,
     )
+
+
+@router.post("/forgot", status_code=202)
+def forgot(req: ForgotRequest, db: DbSession) -> None:
+    auth.request_reset(db, req.email)
+
+
+@router.post("/reset", status_code=204)
+def reset(req: ResetRequest, db: DbSession) -> None:
+    try:
+        auth.reset_password(db, req.token, req.password)
+    except auth.InvalidResetError:
+        raise HTTPException(
+            status_code=400, detail="This reset link has expired or was already used"
+        ) from None
 
 
 @router.post("/logout", status_code=204)
