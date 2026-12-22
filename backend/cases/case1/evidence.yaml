@@ -51,6 +51,23 @@ items:
       (Last message from the recruiter was 5 days ago.)
     purpose: Shows an upfront fee, pressure, secrecy and the recruiter going silent. Unlocks Aina's secret about keeping quiet.
 
+  - id: ev_danial_chat
+    title: WhatsApp chat with Danial
+    kind: chat
+    location: aina_phone
+    spot: whatsapp
+    content: |
+      Danial: Aina! Dah tengok IG story aku? Part time job, RM300 sehari wei
+      Aina: Serious ah? Legit ke?
+      Danial: Legit la, ramai dah dapat duit. Register guna link aku tau
+      Danial: nexora-job.link/ref=danial99
+      Aina: Ok dah register. Diorang suruh bayar fee dulu, normal ke?
+      Danial: Biasa la tu, nanti dapat balik. Jangan cerita kat orang lain dulu k
+      (3 days later)
+      Aina: Danial, recruiter dah tak reply aku...
+      Danial: Eh nanti aku tanya diorang
+    purpose: Story context from Danial's side. He pushes his own referral link, which matches the referral leaderboard.
+
   - id: ev_bank_transfer_receipt
     title: Online banking transfer receipt
     kind: receipt
@@ -79,9 +96,13 @@ items:
     location: desk
     spot: papers
     content: |
-      OFFER LETTER - Nexora Media Sdn Bhd
-      Position: Online Product Reviewer. Salary: RM6,000 per month.
-      No office address. Signed by "HR Department". Contact only through WhatsApp.
+      NEXORA MEDIA SDN BHD
+      OFFER OF EMPLOYMENT
+      Dear Aina binti Roslan,
+      We are pleased to offer you the position of Online Product Reviewer with a salary of RM6,000 per month. No experience is needed and you can work from home.
+      To secure your slot, please complete the registration with our HR team. All communication is through WhatsApp only.
+      Yours sincerely,
+      HR Department
     purpose: Shows a too-good-to-be-true salary and a missing address and named signatory.
 
   - id: ev_ssm_search
@@ -105,6 +126,18 @@ items:
       Member withdrawals this month:
       mira_m - RM50, RM40, RM60 (total RM150)
     purpose: Exposes Mira's lie that she earned more than RM3,000.
+
+  - id: ev_mira_welcome
+    title: Mira's welcome message in the group
+    kind: chat
+    location: aina_phone
+    spot: telegram
+    content: |
+      [Nexora Official Group] mira_m:
+      Welcome Aina! I joined 2 months ago and already earned more than RM3,000!
+      Trust the process, the tasks are very easy.
+      Want bigger tasks? Ask admin about the VIP upgrade.
+    purpose: Mira's public earnings claim (fake social proof). Compare it with the withdrawal records.
 
   - id: ev_vip_upgrade_receipt
     title: Receipt posted by Mira in the group
