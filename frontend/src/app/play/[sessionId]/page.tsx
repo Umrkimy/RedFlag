@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, FileStack, Lightbulb, Paperclip, Users, X } from "lucide-react";
+import { BookOpen, FileStack, Lightbulb, Paperclip, Pin as PinIcon, Send, Users, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -357,16 +357,19 @@ function Investigation({ sessionId }: { sessionId: string }) {
           <Button data-tour="hint" variant="secondary" aria-expanded={hintOpen} onClick={() => setHintOpen(!hintOpen)}>
             <Lightbulb aria-hidden="true" className="size-4" /> Hint
           </Button>
-          <Button data-tour="interview" variant="secondary" aria-haspopup="dialog" onClick={() => setRoomOpen(true)}>
+          <span aria-hidden="true" className="mx-1 hidden w-px self-stretch bg-line sm:block" />
+          <Button data-tour="interview" variant="secondary" aria-haspopup="dialog" onClick={() => setRoomOpen(true)} className="bg-[#2d5f8a] text-white">
             <Users aria-hidden="true" className="size-4" /> Interview
           </Button>
-          <Button variant="secondary" aria-pressed={"notebook" in windows} onClick={() => ("notebook" in windows ? closeWindow("notebook") : focusWindow("notebook"))}>
+          <Button variant="secondary" aria-pressed={"notebook" in windows} className="bg-[#3f6e4a] text-white" onClick={() => ("notebook" in windows ? closeWindow("notebook") : focusWindow("notebook"))}>
             <BookOpen aria-hidden="true" className="size-4" /> Notebook
           </Button>
-          <Button data-tour="board" variant="secondary" aria-pressed={showBoard} onClick={() => setShowBoard(!showBoard)}>
-            {showBoard ? "Back to the desk" : "Evidence board"}
+          <Button data-tour="board" variant="secondary" aria-pressed={showBoard} onClick={() => setShowBoard(!showBoard)} className="bg-manila text-[#3a2f17]">
+            <PinIcon aria-hidden="true" className="size-4" /> {showBoard ? "Back to the desk" : "Evidence board"}
           </Button>
-          <Button disabled={!canReport} aria-describedby={canReport ? undefined : "report-needs-tags"} onClick={() => router.push(casePath + "/report")}>Submit report</Button>
+          <Button disabled={!canReport} aria-describedby={canReport ? undefined : "report-needs-tags"} onClick={() => router.push(casePath + "/report")}>
+            <Send aria-hidden="true" className="size-4" /> Submit report
+          </Button>
         </div>
         {boardState && !canReport && (
           <div id="report-needs-tags" className="flex w-full flex-wrap items-center justify-end gap-3 text-sm text-muted">
