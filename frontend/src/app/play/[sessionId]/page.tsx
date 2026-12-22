@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, FileStack, Paperclip, Users, X } from "lucide-react";
+import { BookOpen, FileStack, Lightbulb, Paperclip, Users, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -99,6 +99,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
   const [trayOpen, setTrayOpen] = useState(true);
   const [roomOpen, setRoomOpen] = useState(false);
   const [showBoard, setShowBoard] = useState(false);
+  const [hintOpen, setHintOpen] = useState(false);
   const [loadingSpot, setLoadingSpot] = useState<Spot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -218,7 +219,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
           notify("Bagged: " + item.title);
         } else {
           setMisbagged((previous) => [...new Set([...previous, item.id])]);
-          notify("Nothing suspicious there. −1 investigation point", "break");
+          notify("Not evidence: nothing suspicious there. −1 investigation point", "break");
         }
         void queryClient.invalidateQueries({ queryKey: ["board", sessionId] });
         return;
@@ -243,6 +244,21 @@ function Investigation({ sessionId }: { sessionId: string }) {
     setPins((previous) => [...previous, next]);
     notify("Pinned to your notebook");
   }
+
+  const has = (id: string) => bagged.includes(id);
+  const hints: [boolean, string][] = [
+    [openedApps.length === 0, "Start with Aina’s phone. Open her apps and read everything carefully."],
+    [!openedApps.includes("whatsapp"), "Open WhatsApp on her phone. Who was Aina talking to about the job?"],
+    [bagged.length === 0, "Not everything is evidence. Bag only things that look like part of the scam: asking for money, pressure, or secrets."],
+    [!openedApps.includes("telegram"), "The Telegram group is private. The recruiter gave Aina an invite code. Read the WhatsApp chat again."],
+    [!laptopCode, "Her laptop password is something only Aina would know. Look at the papers on her desk."],
+    [!openedApps.includes("bank"), "The bank app wants a 6-digit PIN. Her student ID card has a long number on it."],
+    [!has("ev_ssm_search"), "Is Nexora Media a real company? Search for it in Safari on her laptop."],
+    [has("ev_payout_history") && !has("ev_vip_upgrade_receipt"), "Mira says she earns a lot. Show her the Telegram withdrawal records in the Interview room, then check Photos again."],
+    [!has("ev_payout_history"), "Look inside the Telegram group. Do the members really earn what they claim?"],
+    [(boardState?.tags.length ?? 0) === 0, "Open the Evidence board and tag each piece of evidence with the red flag it proves."],
+  ];
+  const hint = hints.find(([needed]) => needed)?.[1] ?? "You have the key evidence. Interview everyone, tag the red flags, then submit your report.";
 
   const appsLeft = phoneApps.filter(({ spot }) => !openedApps.includes(spot)).length;
   const status: Record<string, string> = {
@@ -313,7 +329,7 @@ function Investigation({ sessionId }: { sessionId: string }) {
 
   return (
     <section className="space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="relative flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-3 text-2xl tracking-tight sm:text-3xl">
           <span className="pixel rounded-sm bg-manila px-2 py-1 text-xs text-[#4a3d1f]">Case 01</span>
           <span className="pixel chroma text-[#ffe9e4]">The Nexora job</span>
@@ -321,6 +337,9 @@ function Investigation({ sessionId }: { sessionId: string }) {
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" aria-pressed={trayOpen} onClick={() => setTrayOpen(!trayOpen)}>
             <FileStack aria-hidden="true" className="size-4" /> Tray <span className="font-mono tabular">{evidence.length}</span>
+          </Button>
+          <Button variant="secondary" aria-expanded={hintOpen} onClick={() => setHintOpen(!hintOpen)}>
+            <Lightbulb aria-hidden="true" className="size-4" /> Hint
           </Button>
           <Button variant="secondary" aria-haspopup="dialog" onClick={() => setRoomOpen(true)}>
             <Users aria-hidden="true" className="size-4" /> Interview
@@ -333,6 +352,23 @@ function Investigation({ sessionId }: { sessionId: string }) {
           </Button>
           <Button onClick={() => router.push(casePath + "/report")}>Submit report</Button>
         </div>
+        <AnimatePresence>
+          {hintOpen && (
+            <motion.div
+              role="status"
+              initial={reduceMotion ? false : { opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="pixel-panel absolute top-full right-0 z-30 mt-2 flex w-[min(26rem,90vw)] items-start gap-3 p-5"
+            >
+              <Lightbulb aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-lamp" />
+              <p className="flex-1 text-base leading-relaxed">{hint}</p>
+              <button type="button" aria-label="Close hint" onClick={() => setHintOpen(false)} className="grid size-8 shrink-0 place-items-center hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-lamp">
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
       {collected.loading ? <CaseSkeleton message="Loading collected evidence…" panels={3} /> : <LoadFeedback {...collected} message="Loading collected evidence…" />}
       <ErrorText>{error}</ErrorText>

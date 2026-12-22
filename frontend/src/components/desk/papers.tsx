@@ -11,18 +11,19 @@ import { cn } from "@/lib/cn";
 type Paper = { id: string; title: string; body: string; evidence?: Evidence };
 
 const spots = [
-  { x: "5%", y: "7%", r: -5 },
-  { x: "39%", y: "5%", r: 3 },
-  { x: "72%", y: "9%", r: -3 },
-  { x: "9%", y: "52%", r: 2 },
-  { x: "46%", y: "47%", r: -2 },
+  { x: "3%", y: "5%", r: -2 },
+  { x: "36%", y: "4%", r: 1.5 },
+  { x: "69%", y: "6%", r: -1.5 },
+  { x: "5%", y: "53%", r: 1 },
+  { x: "38%", y: "52%", r: -1 },
+  { x: "70%", y: "54%", r: 2 },
 ];
 
 const looks: Record<string, string> = {
-  dc_sticky: "bg-note text-note-ink font-mono w-[19cqw] min-w-32 max-w-56 shadow-[2px_6px_14px_rgb(0_0_0/0.45)]",
-  dc_student_id: "bg-[#dfe8f1] text-[#1b2733] w-[30cqw] min-w-48 max-w-96 rounded-md border-t-[10px] border-[#1f4e8c]",
-  dc_notes: "bg-[#f3f0e6] text-[#1f1c16] w-[26cqw] min-w-44 max-w-80 bg-[repeating-linear-gradient(transparent_0_1.35em,#b9c7d8_1.35em_calc(1.35em+1px))] pl-[1.4rem] shadow-[inset_1.1rem_0_0_-1.04rem_#d98d8d]",
-  dc_timetable: "bg-[#f7f5ef] text-[#1f1c16] w-[27cqw] min-w-44 max-w-80 font-mono",
+  dc_sticky: "bg-note text-note-ink font-mono w-[22cqw] shadow-[2px_6px_14px_rgb(0_0_0/0.45)]",
+  dc_student_id: "bg-[#dfe8f1] text-[#1b2733] w-[28cqw] rounded-md border-t-[10px] border-[#1f4e8c]",
+  dc_notes: "bg-[#f3f0e6] text-[#1f1c16] w-[27cqw] bg-[repeating-linear-gradient(transparent_0_1.35em,#b9c7d8_1.35em_calc(1.35em+1px))] pl-[1.4rem] shadow-[inset_1.1rem_0_0_-1.04rem_#d98d8d]",
+  dc_timetable: "bg-[#f7f5ef] text-[#1f1c16] w-[27cqw] font-mono",
 };
 
 export function Papers({ papers: items, read, onRead, bagged, misbagged, onBag }: Bagging & { papers: Evidence[]; read: string[]; onRead: (item: Evidence) => void }) {
@@ -58,14 +59,14 @@ export function Papers({ papers: items, read, onRead, bagged, misbagged, onBag }
             style={{ left: spot.x, top: spot.y, rotate: spot.r, zIndex: top === paper.id ? 20 : index + 1 }}
             className={cn(
               "absolute cursor-grab p-[clamp(0.6rem,1.6cqw,1.2rem)] text-left text-[clamp(0.72rem,1.45cqw,1rem)] leading-snug shadow-lifted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red active:cursor-grabbing",
-              looks[paper.id] ?? "w-[30cqw] min-w-48 max-w-96 bg-[#f4eee0] text-[#1f1c16]",
+              looks[paper.id] ?? "w-[28cqw] bg-[#f4eee0] text-[#1f1c16]",
             )}
           >
             <span className="mb-1 flex items-center gap-1.5 font-semibold">
               {paper.title}
               {!read.includes(paper.id) && <span className="size-2 rounded-full bg-red"><span className="sr-only">Not read</span></span>}
             </span>
-            <span className="line-clamp-5 whitespace-pre-line opacity-85">{paper.body}</span>
+            <span className="line-clamp-4 whitespace-pre-line opacity-85">{paper.body}</span>
           </motion.button>
         );
       })}

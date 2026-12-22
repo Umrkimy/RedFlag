@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from app.core.db import SessionLocal
 from app.models import SourceChunk, User
 from app.services import rag
-from app.services.auth import create_user
+from app.services.auth import create_user, password_hash
 
 
 def seed_sources(db) -> None:
@@ -27,8 +27,12 @@ def seed_demo_user(db) -> None:
     password = os.getenv("DEMO_PASSWORD")
     if not username or not password:
         return
-    if db.scalar(select(User).where(User.username == username)):
-        print(f"Demo user {username} already exists")
+    user = db.scalar(select(User).where(User.username == username))
+    if user:
+        if not password_hash.verify(password, user.password_hash):
+            user.password_hash = password_hash.hash(password)
+            db.commit()
+            print(f"Updated demo user {username} password")
         return
     create_user(db, username, password)
     print(f"Created demo user {username}")

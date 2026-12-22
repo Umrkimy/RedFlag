@@ -63,13 +63,22 @@ function CaseOne({ username }: { username: string }) {
                 RM300–RM800 a day working from home. Her friend Danial shared the ad too. Aina signed up and
                 paid money. Now the recruiter has stopped replying.
               </p>
-              <p className="text-muted">
-                Search Aina’s phone, laptop, and desk, and bag only what looks suspicious. Some things are
-                locked: look for clues. Interview Aina, Danial, and Mira to understand what happened. You have
-                15 investigation points: each red-flag tag uses one, and so does a wrong bag. A wrong tag also
-                costs two points from your final score. Submit a case report when you’re ready.
-              </p>
             </div>
+            <ol className="mt-5 max-w-[62ch] space-y-2 text-base leading-relaxed">
+              {[
+                ["Search", "Open Aina’s phone, laptop and papers. Some things are locked: look for clues."],
+                ["Bag evidence", "Bag only what looks suspicious. Bagging something normal wastes 1 investigation point."],
+                ["Interview", "Question Aina, Danial and Mira, and show them your evidence."],
+                ["Tag red flags", "On the Evidence board, mark which warning sign each piece of evidence proves. Each tag uses 1 point; a wrong tag also takes 2 marks off your score."],
+                ["Report", "Submit your case report when you’re ready."],
+              ].map(([step, text], index) => (
+                <li key={step} className="flex gap-3">
+                  <span className="pixel grid size-7 shrink-0 place-items-center bg-[#3b2f17] text-xs text-manila">{index + 1}</span>
+                  <span><strong>{step}.</strong> <span className="text-muted">{text}</span></span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-4 text-sm text-muted">You have 15 investigation points for the whole case.</p>
             <div className="mt-8 space-y-4">
               <ErrorText>{error}</ErrorText>
               <div className="flex flex-wrap gap-3">

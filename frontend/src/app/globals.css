@@ -9,16 +9,11 @@
   --color-muted: #b3a690;
 
   --color-red: #c3302a;
-  --color-red-soft: #f6d9d2;
-  --color-red-ink: #9f231e;
   --color-green: #2e7a4f;
-  --color-green-soft: #dcecdf;
   --color-blue: #2c5d8a;
 
   --color-note: #f7e27a;
   --color-note-ink: #4a3d00;
-  --color-chat-me: #dcebfa;
-  --color-wa: #e7f6dd;
 
   --color-lamp: #f5c77a;
   --color-manila: #e3d1a6;
@@ -180,10 +175,6 @@ body {
   45%, 99% { opacity: 1; }
 }
 
-@keyframes drift {
-  from { transform: translateX(-10%); }
-  to { transform: translateX(110vw); }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .chroma, .crt, .motion-loop, .motion-loop * { animation: none !important; }
