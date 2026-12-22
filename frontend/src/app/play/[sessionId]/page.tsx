@@ -6,6 +6,8 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
+import { DeskLamp } from "@/components/ambient/desk-lamp";
+import { Weather } from "@/components/ambient/weather";
 import { Button } from "@/components/button";
 import { CaseSkeleton } from "@/components/case-skeleton";
 import { DeskWindow } from "@/components/desk/desk-window";
@@ -251,9 +253,9 @@ function Investigation({ sessionId }: { sessionId: string }) {
   return (
     <section className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="flex items-center gap-3 text-3xl tracking-tight">
-          <span className="rounded-sm bg-manila px-2 py-0.5 font-mono text-sm font-medium tracking-normal text-[#4a3d1f]">Case 01</span>
-          The Nexora job
+        <h1 className="flex items-center gap-3 text-2xl tracking-tight sm:text-3xl">
+          <span className="pixel rounded-sm bg-manila px-2 py-1 text-xs text-[#4a3d1f]">Case 01</span>
+          <span className="pixel chroma text-[#ffe9e4]">The Nexora job</span>
         </h1>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" aria-pressed={trayOpen} onClick={() => setTrayOpen(!trayOpen)}>
@@ -326,6 +328,8 @@ function Investigation({ sessionId }: { sessionId: string }) {
             ref={desk}
             className="desk-area desk-wood relative min-w-0 flex-1 overflow-hidden rounded-md p-4 lg:min-h-[max(46rem,calc(100dvh-10rem))]"
           >
+            <DeskLamp />
+            <Weather dust={60} className="absolute inset-0 size-full" />
             <ul aria-label="Aina’s things" className="relative z-0 flex flex-wrap gap-3">
               {props.map(({ id, label, art }) => {
                 const Art = locationArt[art];

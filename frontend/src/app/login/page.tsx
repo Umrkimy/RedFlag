@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { CityBackdrop } from "@/components/ambient/city-backdrop";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { ErrorText } from "@/components/error-text";
@@ -58,7 +59,13 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-bg px-4 py-8 text-ink">
+    <main className="relative grid min-h-dvh place-items-center bg-bg px-4 py-8 text-ink">
+      <CityBackdrop />
+      <div className="relative z-10 flex w-full flex-col items-center gap-8">
+      <div className="text-center">
+        <p className="pixel chroma text-5xl text-[#ffe9e4] sm:text-7xl">REDFLAG</p>
+        <p className="pixel mt-3 text-sm text-[#9fe3ff] sm:text-base">The scam detective</p>
+      </div>
       <Card className="w-full max-w-sm">
         <div className="mb-7 text-center">
           <Image
@@ -103,6 +110,7 @@ export default function LoginPage() {
           </Button>
         </form>
       </Card>
+      </div>
     </main>
   );
 }

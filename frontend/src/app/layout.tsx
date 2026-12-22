@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Serif } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Serif, Silkscreen } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -13,6 +13,12 @@ const plexSerif = IBM_Plex_Serif({
   variable: "--font-plex-serif",
   subsets: ["latin"],
   weight: ["500", "600"],
+});
+
+const pixel = Silkscreen({
+  variable: "--font-pixel",
+  subsets: ["latin"],
+  weight: ["400", "700"],
 });
 
 const plexMono = IBM_Plex_Mono({
@@ -30,9 +36,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${plexSans.variable} ${plexSerif.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${plexSans.variable} ${plexSerif.variable} ${plexMono.variable} ${pixel.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col font-sans"><Providers>{children}</Providers></body>
+      <body className="flex min-h-full flex-col font-sans"><Providers>{children}</Providers><div aria-hidden="true" className="crt pointer-events-none fixed inset-0 z-[70]" /></body>
     </html>
   );
 }
