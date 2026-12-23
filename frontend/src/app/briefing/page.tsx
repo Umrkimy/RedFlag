@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight, LockKeyhole, PhoneIncoming } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 import { Button } from "@/components/button";
 import { ErrorText } from "@/components/error-text";
@@ -23,9 +23,15 @@ const slides = [
 
 function CaseOne({ username }: { username: string }) {
   const router = useRouter();
-  const [sessionId] = useState(() => savedCase(username));
+  const [sessionId, setSessionId] = useState(() => savedCase(username));
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // next.js keeps hidden pages alive, so refresh the buttons when leaving
+  useLayoutEffect(() => () => {
+    setStarting(false);
+    setSessionId(savedCase(username));
+  }, [username]);
 
   async function startCase() {
     setStarting(true);

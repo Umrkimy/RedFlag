@@ -3,7 +3,6 @@
 import { LogOut, Trophy } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { CityBackdrop } from "@/components/ambient/city-backdrop";
@@ -15,7 +14,6 @@ import { apiErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
 
 export function PageShell({ username, wide, children }: { username?: string; wide?: boolean; children: ReactNode }) {
-  const router = useRouter();
   const reduceMotion = useReducedMotion();
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +25,8 @@ export function PageShell({ username, wide, children }: { username?: string; wid
     try {
       const result = await api.POST("/auth/logout");
       if (result.response.ok || result.response.status === 401) {
-        router.replace("/login");
+        // full reload so nothing from this user stays on screen for the next login
+        window.location.replace("/login");
         return;
       }
 

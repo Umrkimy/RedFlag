@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useState, type FormEvent } from "react";
 
 import { AuthShell } from "@/components/auth-shell";
 import { Button } from "@/components/button";
@@ -16,6 +16,9 @@ export default function LoginPage() {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // next.js keeps hidden pages alive, so reset the button when leaving
+  useLayoutEffect(() => () => setSubmitting(false), []);
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
