@@ -27,8 +27,8 @@ type Notify = (text: string, tone?: "find" | "break") => void;
 const moodText: Record<Mood, string> = { calm: "Calm", nervous: "Nervous", caught: "Caught out" };
 const ease = [0.16, 1, 0.3, 1] as const;
 
-function clean(text: string) {
-  return text.replace(/^\[I show you the evidence: ([\s\S]+)\]$/, "[Presented: $1]");
+function shownTitle(text: string) {
+  return text.match(/^\[(?:Presented|I show you the evidence): ([\s\S]+)\]$/)?.[1];
 }
 
 function Typewriter({ text, instant }: { text: string; instant: boolean }) {
@@ -220,11 +220,13 @@ function Thread({
   const conversation: Message[] = history.data ?? [];
   const last = [...conversation].reverse().find(({ role }) => role === "assistant");
   const lastAsked = [...conversation].reverse().find(({ role }) => role === "user");
+  const youSaid = pending ?? lastAsked?.content;
+  const youShowed = youSaid && shownTitle(youSaid);
   const asked = new Set(conversation.filter(({ role }) => role === "user").map(({ content }) => content));
   const byId = new Map(evidence.map((item) => [item.id, item]));
   const shown = new Set(conversation
     .filter(({ role }) => role === "user")
-    .map(({ content }) => content.match(/^\[(?:Presented|I show you the evidence): ([\s\S]+)\]$/)?.[1])
+    .map(({ content }) => shownTitle(content))
     .filter(Boolean));
   const chips = suggestions[character.id].filter((chip) => (!chip.needs || byId.has(chip.needs)) && !asked.has(chip.text));
 
@@ -347,11 +349,21 @@ function Thread({
               className="absolute top-2 bottom-2 left-0 w-[min(26rem,34vw)] space-y-2 overflow-y-auto rounded-sm border border-white/10 bg-black/80 p-3 focus-visible:outline-2 focus-visible:outline-lamp"
             >
               {conversation.length === 0 && <p className="text-sm text-[#c9bca4]">Nothing said yet.</p>}
-              {conversation.map((message, index) => (
+              {conversation.map((message, index) => {
+                const title = message.role === "user" ? shownTitle(message.content) : undefined;
+                if (title) return (
+                  <div key={index} className="ml-auto w-fit max-w-[88%] rounded-sm bg-manila px-3 py-2 text-sm text-[#3b2f17] shadow-card">
+                    <p className="flex items-center gap-1.5 text-xs text-[#6b5429]">
+                      <Paperclip aria-hidden="true" className="size-3.5 -rotate-12" /> You showed
+                    </p>
+                    <p className="font-semibold break-words">{title}</p>
+                  </div>
+                );
+                return (
                 <div key={index} className={cn("flex items-start gap-1", message.role === "user" && "justify-end")}>
                   <p className={cn("w-fit max-w-[88%] whitespace-pre-wrap break-words rounded-sm px-3 py-2 text-sm", message.role === "user" ? "bg-[#2b3442] text-[#e3ecf8]" : "bg-[#2a221a]", message.breakthrough && "ring-2 ring-red")}>
                     <span className="sr-only">{message.role === "user" ? "You: " : character.name + ": "}</span>
-                    {clean(message.content)}
+                    {message.content}
                   </p>
                   {message.role === "assistant" && (
                     <button
@@ -365,7 +377,8 @@ function Thread({
                     </button>
                   )}
                 </div>
-              ))}
+                );
+              })}
             </motion.div>
           )}
         </AnimatePresence>
@@ -417,7 +430,15 @@ function Thread({
             <span className="rounded-sm bg-red px-3 py-1 font-serif text-lg font-semibold text-white shadow-card">{character.name}</span>
             <span className={cn("rounded-sm px-2 py-0.5 text-xs font-semibold", mood === "caught" ? "bg-red/90 text-white" : "bg-black/70 text-[#e7dcc6]")}>{moodText[mood]}</span>
           </span>
-          {lastAsked && !pending && <p className="mb-1 truncate text-sm text-[#a99d88]">You: {clean(lastAsked.content)}</p>}
+          {youShowed ? (
+            <p className="mb-2 flex items-center gap-2 text-sm text-[#a99d88]">
+              <span className="shrink-0">You showed</span>
+              <span className="flex min-w-0 -rotate-1 items-center gap-1.5 rounded-sm bg-manila px-2.5 py-1 font-semibold text-[#3b2f17] shadow-card">
+                <Paperclip aria-hidden="true" className="size-3.5 shrink-0 -rotate-12 text-[#7a6136]" />
+                <span className="truncate">{youShowed}</span>
+              </span>
+            </p>
+          ) : youSaid && <p className="mb-1 truncate text-sm text-[#a99d88]">You: {youSaid}</p>}
           <div className="flex min-h-24 items-start gap-3">
             <div className="max-h-40 flex-1 overflow-y-auto text-xl leading-relaxed sm:text-2xl sm:leading-relaxed">
               {history.loading ? <p className="text-[#a99d88]">…</p> : pending ? (
